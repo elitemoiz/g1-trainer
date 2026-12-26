@@ -74,7 +74,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   return (
     <div className="min-h-dvh flex flex-col bg-obsidian text-ink">
       {/* Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-border-subtle/80 bg-obsidian/92 backdrop-blur-md pt-safe">
+      <header className="sticky top-0 z-30 border-b border-border-subtle/80 bg-obsidian/92 backdrop-blur-md pt-safe md:pt-0">
         <div className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
           <button
             type="button"
@@ -100,6 +100,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                 <button
                   key={item.id}
                   type="button"
+                  aria-current={active ? 'page' : undefined}
                   onClick={() => navigate(item.id)}
                   className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
                     active
@@ -182,6 +183,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                 <button
                   key={item.id}
                   type="button"
+                  aria-current={active ? 'page' : undefined}
                   onClick={() => navigate(item.id)}
                   className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
                     active ? 'text-amber-bright' : 'text-stone-muted hover:text-stone-secondary'

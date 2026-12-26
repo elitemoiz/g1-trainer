@@ -118,7 +118,7 @@ export const RIGHT_OF_WAY_QUESTIONS: Question[] = [
       'Sound your horn twice as you pass in the adjacent lane',
     ],
     correctIndex: 1,
-    explanation: 'Ontario’s Move Over law requires slowing down and, on multi-lane roads, moving over to leave a full lane between your vehicle and stopped emergency vehicles or tow trucks with flashing lights whenever safe.',
+    explanation: 'Ontario’s Move Over law requires slowing down and, on multi-lane roads, moving over to leave a full lane between your vehicle and stopped emergency vehicles or tow trucks with flashing lights whenever safe — do NOT pull over and stop on the shoulder as you would for an approaching emergency vehicle with red/blue lights.',
     handbookRef: 'MTO Driver’s Handbook — Move Over Law',
   },
   {
@@ -163,7 +163,7 @@ export const RIGHT_OF_WAY_QUESTIONS: Question[] = [
       'Immediately if no overhead lights are flashing',
     ],
     correctIndex: 1,
-    explanation: 'At pedestrian crossovers and school crossings with a crossing guard, Ontario law requires waiting until ALL pedestrians (and the guard) have completely cleared the entire roadway before driving through.',
+    explanation: 'At pedestrian crossovers and school crossings with a crossing guard, Ontario law requires waiting until ALL pedestrians (and the guard) have completely cleared the entire roadway before driving through. You must also never pass another vehicle within 30 metres of a pedestrian crossover.',
     handbookRef: 'MTO Driver’s Handbook — Pedestrian Crossovers',
   },
   {
@@ -390,5 +390,20 @@ export const RIGHT_OF_WAY_QUESTIONS: Question[] = [
     correctIndex: 1,
     explanation: 'Failing to slow down and move over on a first offence carries a fine of $400 to $2,000, 3 demerit points, and a possible licence suspension of up to 2 years (higher fines and possible jail time on repeat offences within 5 years).',
     handbookRef: 'Ontario HTA — Move Over Penalties',
+  },
+  {
+    id: 'row-27',
+    section: 'rules',
+    category: 'right-of-way',
+    prompt: 'Within what distance of a pedestrian crossover is it illegal in Ontario to pass (overtake) another vehicle?',
+    options: [
+      '10 metres',
+      '15 metres',
+      '30 metres',
+      '60 metres',
+    ],
+    correctIndex: 2,
+    explanation: 'You must never pass another vehicle within 30 metres of a pedestrian crossover. A vehicle slowing or stopping ahead of you may be yielding to a crossing pedestrian hidden from your view.',
+    handbookRef: 'MTO Driver’s Handbook — Pedestrian Crossovers',
   },
 ]

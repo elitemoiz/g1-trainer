@@ -81,6 +81,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ navigate }) => {
   )
 
   const recentExams = state.examHistory.slice(0, 4)
+  const passPercent = Math.round((EXAM_PASS_THRESHOLD / EXAM_SECTION_COUNT) * 100)
 
   const openCategory = (catId: QuestionCategory) => {
     navigate('practice', catId)
@@ -130,7 +131,9 @@ export const HomeView: React.FC<HomeViewProps> = ({ navigate }) => {
               <span className="text-ink font-medium">{EXAM_SECTION_COUNT} Road Signs</span> +{' '}
               <span className="text-ink font-medium">{EXAM_SECTION_COUNT} Rules of the Road</span>.
               Graded independently against the official{' '}
-              <span className="font-mono text-amber-bright">{EXAM_PASS_THRESHOLD}/{EXAM_SECTION_COUNT} (80%)</span>{' '}
+              <span className="font-mono text-amber-bright">
+                {EXAM_PASS_THRESHOLD}/{EXAM_SECTION_COUNT} ({passPercent}%)
+              </span>{' '}
               pass bar per section.
             </p>
             <p className="text-xs text-stone-muted font-mono">
@@ -171,12 +174,20 @@ export const HomeView: React.FC<HomeViewProps> = ({ navigate }) => {
         </div>
 
         {/* Dual DriveTest Readiness Bars */}
-        <div className="mt-6 pt-5 border-t border-border-subtle grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="mt-6 pt-5 border-t border-border-subtle space-y-3">
+          <div className="flex items-center justify-between text-[11px] font-mono text-stone-muted">
+            <span>Section Readiness</span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block w-0.5 h-3 bg-ink/80 rounded-full" />
+              <span>{passPercent}% official pass line</span>
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {[
             { label: 'Part 1: Road Signs Readiness', stats: signsStats },
             { label: 'Part 2: Rules of the Road Readiness', stats: rulesStats },
           ].map((part) => {
-            const meetsBar = part.stats.attempted > 0 && part.stats.accuracy >= 80
+            const meetsBar = part.stats.attempted > 0 && part.stats.accuracy >= passPercent
             return (
               <div key={part.label} className="space-y-2">
                 <div className="flex items-baseline justify-between gap-2 text-xs">
@@ -204,16 +215,17 @@ export const HomeView: React.FC<HomeViewProps> = ({ navigate }) => {
                     }`}
                     style={{ width: `${part.stats.accuracy}%` }}
                   />
-                  {/* 80% Official Pass Threshold Marker */}
+                  {/* Official Pass Threshold Marker */}
                   <div
                     className="absolute top-0 bottom-0 w-0.5 bg-ink/80"
-                    style={{ left: '80%' }}
-                    title="80% official DriveTest pass mark"
+                    style={{ left: `${passPercent}%` }}
+                    title={`${passPercent}% official DriveTest pass mark`}
                   />
                 </div>
               </div>
             )
           })}
+          </div>
         </div>
       </section>
 
@@ -360,8 +372,8 @@ export const HomeView: React.FC<HomeViewProps> = ({ navigate }) => {
         {recentExams.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border-subtle bg-surface/50 px-5 py-6 text-center space-y-2">
             <p className="text-sm text-stone-secondary">
-              No mock exams completed yet. Take your first 40-question DriveTest simulation to track
-              section-by-section readiness.
+              No mock exams completed yet. Take your first {EXAM_SECTION_COUNT * 2}-question DriveTest
+              simulation to track section-by-section readiness.
             </p>
           </div>
         ) : (

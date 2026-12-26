@@ -178,7 +178,7 @@ export const DEMERIT_POINTS_QUESTIONS: Question[] = [
       '15 or more points — suspended 90 days, resets to 3 points',
     ],
     correctIndex: 1,
-    explanation: 'A fully licensed driver is suspended for 30 days upon reaching 15+ demerit points, and upon reinstatement their total drops to 7 points.',
+    explanation: 'For a fully licensed Class G driver, 6–8 points trigger a warning letter, 9–14 points trigger a second warning letter and possible MTO interview, and 15 or more points cause a 30-day suspension — after which your total resets to 7 points.',
     handbookRef: 'MTO Driver’s Handbook — Full Licence Demerit Points',
   },
   {
@@ -360,5 +360,20 @@ export const DEMERIT_POINTS_QUESTIONS: Question[] = [
     correctIndex: 1,
     explanation: 'Effective July 1, 2026, eligible first-time offenders who install an approved interlock within 30 days of reinstatement and remain compliant can qualify for a reduced 9-month interlock window (down from 12 months), followed by the mandatory minimum 6-month "P" zero-tolerance condition.',
     handbookRef: 'Ontario.ca — Ignition Interlock Program (Effective July 1, 2026)',
+  },
+  {
+    id: 'dp-25',
+    section: 'rules',
+    category: 'demerit-points',
+    prompt: 'What are the warning-letter and interview demerit point thresholds for a FULLY LICENSED Class G driver before reaching a 15-point suspension?',
+    options: [
+      '2–5 points = warning letter; 6–8 points = second warning / possible interview',
+      '6–8 points = warning letter; 9–14 points = second warning letter and possible MTO interview',
+      '3–6 points = warning letter; 7–11 points = mandatory 30-day suspension',
+      'There are no warning letters for full Class G drivers until 15 points',
+    ],
+    correctIndex: 1,
+    explanation: 'Fully licensed Class G drivers receive a warning letter at 6–8 points, a second warning letter (and possible MTO interview to show why their licence should not be suspended) at 9–14 points, and an automatic 30-day suspension at 15+ points (resetting to 7). Novice drivers hit those milestones much earlier at 2–5, 6–8, and 9+ points.',
+    handbookRef: 'MTO Driver’s Handbook — Full Licence Demerit Points',
   },
 ]

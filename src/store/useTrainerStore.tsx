@@ -55,10 +55,10 @@ export function TrainerProvider({ children }: { children: React.ReactNode }) {
   const [isStandalone, setIsStandalone] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false
     const nav = window.navigator as Navigator & { standalone?: boolean }
-    return (
-      window.matchMedia('(display-mode: standalone)').matches ||
-      Boolean(nav.standalone)
-    )
+    const matchesStandalone =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(display-mode: standalone)').matches
+    return matchesStandalone || Boolean(nav.standalone)
   })
 
   useEffect(() => {
@@ -91,13 +91,15 @@ export function TrainerProvider({ children }: { children: React.ReactNode }) {
 
   const promptPwaInstall = useCallback(async () => {
     if (!installEvent) return false
-    await installEvent.prompt()
-    const choice = await installEvent.userChoice
-    if (choice.outcome === 'accepted') {
+    try {
+      await installEvent.prompt()
+      const choice = await installEvent.userChoice
       setInstallEvent(null)
-      return true
+      return choice.outcome === 'accepted'
+    } catch {
+      setInstallEvent(null)
+      return false
     }
-    return false
   }, [installEvent])
 
   const recordAnswer = useCallback((questionId: string, isCorrect: boolean) => {

@@ -27,6 +27,9 @@ export const FlashcardsView: React.FC = () => {
   const [dragX, setDragX] = useState(0)
 
   const touchStartX = useRef<number | null>(null)
+  const touchStartY = useRef<number | null>(null)
+  const isHorizontalSwipe = useRef(false)
+  const showKeycaps = state.preferences.showKeyboardHints
 
   const reviewCount = useMemo(
     () => SIGNS.filter((s) => state.cardStatusBySignId[s.id] !== 'known').length,
@@ -66,9 +69,22 @@ export const FlashcardsView: React.FC = () => {
       triggerHaptic(state.preferences.hapticsEnabled, status === 'known' ? 12 : 20)
       setFlipped(false)
       setDragX(0)
-      setCardIndex((prev) => (activeDeck.length > 0 ? (prev + 1) % activeDeck.length : 0))
+      if (filter === 'review' && status === 'known') {
+        const nextIds = deckIds.filter((id) => id !== currentSign.id)
+        setDeckIds(nextIds)
+        setCardIndex((prev) => (nextIds.length > 0 ? prev % nextIds.length : 0))
+      } else {
+        setCardIndex((prev) => (activeDeck.length > 0 ? (prev + 1) % activeDeck.length : 0))
+      }
     },
-    [activeDeck.length, currentSign, setSignCardStatus, state.preferences.hapticsEnabled],
+    [
+      activeDeck.length,
+      currentSign,
+      deckIds,
+      filter,
+      setSignCardStatus,
+      state.preferences.hapticsEnabled,
+    ],
   )
 
   const handleShuffle = useCallback(() => {
@@ -101,12 +117,27 @@ export const FlashcardsView: React.FC = () => {
 
   const onTouchStart = (e: React.TouchEvent) => {
     touchStartX.current = e.touches[0].clientX
+    touchStartY.current = e.touches[0].clientY
+    isHorizontalSwipe.current = false
   }
 
   const onTouchMove = (e: React.TouchEvent) => {
-    if (touchStartX.current === null) return
-    const delta = e.touches[0].clientX - touchStartX.current
-    setDragX(Math.max(-110, Math.min(110, delta)))
+    if (touchStartX.current === null || touchStartY.current === null) return
+    const deltaX = e.touches[0].clientX - touchStartX.current
+    const deltaY = e.touches[0].clientY - touchStartY.current
+    if (!isHorizontalSwipe.current) {
+      if (Math.abs(deltaY) > Math.abs(deltaX) && Math.abs(deltaY) > 10) {
+        touchStartX.current = null
+        touchStartY.current = null
+        return
+      }
+      if (Math.abs(deltaX) > 10 && Math.abs(deltaX) > Math.abs(deltaY)) {
+        isHorizontalSwipe.current = true
+      } else {
+        return
+      }
+    }
+    setDragX(Math.max(-110, Math.min(110, deltaX)))
   }
 
   const onTouchEnd = () => {
@@ -119,7 +150,14 @@ export const FlashcardsView: React.FC = () => {
       setDragX(0)
     }
     touchStartX.current = null
+    touchStartY.current = null
+    isHorizontalSwipe.current = false
   }
+
+  const currentCategoryLabel = currentSign
+    ? (SIGN_CATEGORIES.find((c) => c.id === currentSign.category)?.shortLabel ??
+      currentSign.category)
+    : ''
 
   return (
     <div className="max-w-2xl mx-auto space-y-4">
@@ -150,6 +188,11 @@ export const FlashcardsView: React.FC = () => {
           >
             <Shuffle className="w-3.5 h-3.5 text-amber-accent" />
             <span>Shuffle</span>
+            {showKeycaps && (
+              <kbd className="hidden sm:pointer-fine:inline-flex items-center px-1 rounded bg-obsidian border border-border-subtle font-mono text-[10px] text-stone-muted">
+                S
+              </kbd>
+            )}
           </button>
         </div>
       </div>
@@ -238,7 +281,7 @@ export const FlashcardsView: React.FC = () => {
       ) : (
         <div className="space-y-4">
           <div
-            className="flashcard-perspective select-none"
+            className="flashcard-perspective select-none relative"
             onTouchStart={onTouchStart}
             onTouchMove={onTouchMove}
             onTouchEnd={onTouchEnd}
@@ -247,6 +290,16 @@ export const FlashcardsView: React.FC = () => {
               transition: dragX === 0 ? 'transform 180ms ease-out' : 'none',
             }}
           >
+            {dragX > 25 && (
+              <div className="pointer-events-none absolute top-4 left-4 z-20 px-3 py-1 rounded-full bg-pass text-obsidian font-mono text-xs font-bold shadow-md">
+                GOT IT ✓
+              </div>
+            )}
+            {dragX < -25 && (
+              <div className="pointer-events-none absolute top-4 right-4 z-20 px-3 py-1 rounded-full bg-fail text-obsidian font-mono text-xs font-bold shadow-md">
+                LEARNING ✕
+              </div>
+            )}
             <div
               role="button"
               tabIndex={0}
@@ -258,15 +311,15 @@ export const FlashcardsView: React.FC = () => {
                   setFlipped((f) => !f)
                 }
               }}
-              className={`flashcard-inner relative w-full min-h-[370px] sm:min-h-[400px] cursor-pointer ${
+              className={`flashcard-inner relative w-full min-h-[410px] sm:min-h-[430px] cursor-pointer ${
                 flipped ? 'is-flipped' : ''
               }`}
             >
               {/* FRONT FACE */}
               <div className="flashcard-face absolute inset-0 rounded-3xl border border-border-subtle bg-surface p-5 sm:p-6 flex flex-col justify-between">
                 <div className="flex items-center justify-between text-xs font-mono">
-                  <span className="px-2.5 py-0.5 rounded-full bg-surface-elevated border border-border-subtle text-stone-secondary capitalize">
-                    {currentSign.category}
+                  <span className="px-2.5 py-0.5 rounded-full bg-surface-elevated border border-border-subtle text-stone-secondary">
+                    {currentCategoryLabel}
                   </span>
                   <span className="text-stone-muted">
                     {cardIndex + 1} / {activeDeck.length}
@@ -280,11 +333,12 @@ export const FlashcardsView: React.FC = () => {
                   />
                 </div>
 
-                <div className="flex items-center justify-between text-xs text-stone-muted">
-                  <span>{currentSign.shapeLabel}</span>
-                  <span className="inline-flex items-center gap-1 text-amber-bright font-medium">
+                <div className="flex items-center justify-between gap-2 text-xs text-stone-muted">
+                  <span className="truncate">{currentSign.shapeLabel}</span>
+                  <span className="inline-flex items-center gap-1 text-amber-bright font-medium shrink-0">
                     <RotateCw className="w-3.5 h-3.5" />
-                    Tap or Space to flip
+                    <span className="pointer-fine:hidden">Tap to flip</span>
+                    <span className="hidden pointer-fine:inline">Tap or Space to flip</span>
                   </span>
                 </div>
               </div>
@@ -347,6 +401,11 @@ export const FlashcardsView: React.FC = () => {
             >
               <X className="w-4 h-4" />
               <span>Learning</span>
+              {showKeycaps && (
+                <kbd className="hidden sm:pointer-fine:inline-flex items-center px-1.5 py-0.5 rounded bg-obsidian/60 border border-fail/30 font-mono text-[10px]">
+                  ←
+                </kbd>
+              )}
             </button>
 
             <button
@@ -356,6 +415,11 @@ export const FlashcardsView: React.FC = () => {
             >
               <RotateCw className="w-4 h-4 text-amber-accent" />
               <span>Flip</span>
+              {showKeycaps && (
+                <kbd className="hidden sm:pointer-fine:inline-flex items-center px-1.5 py-0.5 rounded bg-obsidian border border-border-subtle font-mono text-[10px] text-stone-muted">
+                  Space
+                </kbd>
+              )}
             </button>
 
             <button
@@ -365,6 +429,11 @@ export const FlashcardsView: React.FC = () => {
             >
               <Check className="w-4 h-4" />
               <span>Got It</span>
+              {showKeycaps && (
+                <kbd className="hidden sm:pointer-fine:inline-flex items-center px-1.5 py-0.5 rounded bg-obsidian/60 border border-pass/30 font-mono text-[10px]">
+                  →
+                </kbd>
+              )}
             </button>
           </div>
         </div>

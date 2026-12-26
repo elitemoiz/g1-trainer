@@ -81,7 +81,8 @@ export function getQuestionsByCategory(category: QuestionCategory): Question[] {
 export function shuffleArray<T>(items: readonly T[], rng: () => number = Math.random): T[] {
   const arr = [...items]
   for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1))
+    const r = Math.min(0.999999999, Math.max(0, rng()))
+    const j = Math.floor(r * (i + 1))
     const tmp = arr[i]
     arr[i] = arr[j]
     arr[j] = tmp
@@ -122,19 +123,38 @@ function scoreQuestionPriority(
   rng: () => number,
 ): number {
   const p = progressById[q.id]
+  const jitter = Math.min(0.999999999, Math.max(0, rng()))
   // Lower priority score = selected earlier.
   // Tier 0: Never attempted (fresh questions)
   // Tier 1: Currently in Challenge Bank (weak spots)
-  // Tier 2: Previously seen, lightly mastered
-  // Tier 3: Repeatedly mastered
+  // Tier 2: Previously seen, lower accuracy / fewer reps first
   if (!p || p.attempts === 0) {
-    return 0 + rng() * 0.9
+    return 0 + jitter * 0.9
   }
   if (p.inChallengeBank) {
-    return 1 + rng() * 0.9
+    return 1 + jitter * 0.9
   }
   const accuracy = p.attempts > 0 ? p.correct / p.attempts : 0
-  return 2 + accuracy + Math.min(p.attempts, 5) * 0.1 + rng() * 0.8
+  return 2 + accuracy + Math.min(p.attempts, 5) * 0.1 + jitter * 0.8
+}
+
+/**
+ * Assigns each question a single stable priority score before sorting
+ * (Schwartzian transform) so ranking is deterministic, transitive, and
+ * strictly respects unseen -> weak -> mastered tiers.
+ */
+function rankQuestionsByPriority(
+  questions: readonly Question[],
+  progressById: Record<string, QuestionProgress>,
+  rng: () => number,
+): Question[] {
+  return questions
+    .map((question) => ({
+      question,
+      priority: scoreQuestionPriority(question, progressById, rng),
+    }))
+    .sort((a, b) => a.priority - b.priority || a.question.id.localeCompare(b.question.id))
+    .map((entry) => entry.question)
 }
 
 /**
@@ -152,9 +172,7 @@ export function buildDriveTestExam(
   rules: PreparedExamQuestion[]
 } {
   // 1. Road Signs section: rank by priority, pick 20 with strictly unique signId
-  const rankedSigns = [...SIGN_QUESTIONS].sort(
-    (a, b) => scoreQuestionPriority(a, progressById, rng) - scoreQuestionPriority(b, progressById, rng),
-  )
+  const rankedSigns = rankQuestionsByPriority(SIGN_QUESTIONS, progressById, rng)
 
   const pickedSigns: Question[] = []
   const usedSignIds = new Set<string>()
@@ -181,8 +199,10 @@ export function buildDriveTestExam(
   const perCategoryQuota = Math.floor(EXAM_SECTION_COUNT / rulesCategories.length) // 4 per category = 20
 
   for (const cat of rulesCategories) {
-    const catPool = RULES_QUESTIONS.filter((q) => q.category === cat).sort(
-      (a, b) => scoreQuestionPriority(a, progressById, rng) - scoreQuestionPriority(b, progressById, rng),
+    const catPool = rankQuestionsByPriority(
+      RULES_QUESTIONS.filter((q) => q.category === cat),
+      progressById,
+      rng,
     )
     for (const q of catPool.slice(0, perCategoryQuota)) {
       pickedRules.push(q)
@@ -192,12 +212,15 @@ export function buildDriveTestExam(
 
   // Fill any remainder if counts ever change
   if (pickedRules.length < EXAM_SECTION_COUNT) {
-    const remaining = RULES_QUESTIONS.filter((q) => !pickedRuleIds.has(q.id)).sort(
-      (a, b) => scoreQuestionPriority(a, progressById, rng) - scoreQuestionPriority(b, progressById, rng),
+    const remaining = rankQuestionsByPriority(
+      RULES_QUESTIONS.filter((q) => !pickedRuleIds.has(q.id)),
+      progressById,
+      rng,
     )
     for (const q of remaining) {
       if (pickedRules.length >= EXAM_SECTION_COUNT) break
       pickedRules.push(q)
+      pickedRuleIds.add(q.id)
     }
   }
 

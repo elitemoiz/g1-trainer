@@ -21,6 +21,13 @@ export const ReferenceView: React.FC = () => {
     })
   }, [group, query])
 
+  const groupLabelById = useMemo(
+    () => Object.fromEntries(NUMBER_GROUPS.map((g) => [g.id, g.label])),
+    [],
+  )
+
+  const isFiltered = query.trim().length > 0 || group !== 'all'
+
   return (
     <div className="max-w-4xl mx-auto space-y-5">
       <div className="space-y-1.5">
@@ -56,58 +63,96 @@ export const ReferenceView: React.FC = () => {
       </div>
 
       {/* Group Filter Pills */}
-      <div className="flex sm:flex-wrap gap-1.5 overflow-x-auto sm:overflow-visible no-scrollbar pb-1">
-        <button
-          type="button"
-          onClick={() => setGroup('all')}
-          className={`px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap cursor-pointer transition-colors ${
-            group === 'all'
-              ? 'bg-amber-accent text-obsidian border-amber-accent'
-              : 'bg-surface text-stone-secondary border-border-subtle hover:text-ink'
-          }`}
-        >
-          All ({TESTABLE_NUMBERS.length})
-        </button>
-        {NUMBER_GROUPS.map((g) => {
-          const count = TESTABLE_NUMBERS.filter((n) => n.group === g.id).length
-          return (
+      <div className="space-y-2">
+        <div className="flex sm:flex-wrap gap-1.5 overflow-x-auto sm:overflow-visible no-scrollbar pb-1">
+          <button
+            type="button"
+            onClick={() => setGroup('all')}
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap cursor-pointer transition-colors ${
+              group === 'all'
+                ? 'bg-amber-accent text-obsidian border-amber-accent'
+                : 'bg-surface text-stone-secondary border-border-subtle hover:text-ink'
+            }`}
+          >
+            All ({TESTABLE_NUMBERS.length})
+          </button>
+          {NUMBER_GROUPS.map((g) => {
+            const count = TESTABLE_NUMBERS.filter((n) => n.group === g.id).length
+            return (
+              <button
+                key={g.id}
+                type="button"
+                onClick={() => setGroup(g.id)}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap cursor-pointer transition-colors ${
+                  group === g.id
+                    ? 'bg-amber-accent text-obsidian border-amber-accent'
+                    : 'bg-surface text-stone-secondary border-border-subtle hover:text-ink'
+                }`}
+              >
+                {g.label} ({count})
+              </button>
+            )
+          })}
+        </div>
+
+        {isFiltered && (
+          <div className="flex items-center justify-between text-xs font-mono text-stone-muted">
+            <span>
+              Showing {filtered.length} of {TESTABLE_NUMBERS.length} rules
+            </span>
             <button
-              key={g.id}
               type="button"
-              onClick={() => setGroup(g.id)}
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap cursor-pointer transition-colors ${
-                group === g.id
-                  ? 'bg-amber-accent text-obsidian border-amber-accent'
-                  : 'bg-surface text-stone-secondary border-border-subtle hover:text-ink'
-              }`}
+              onClick={() => {
+                setQuery('')
+                setGroup('all')
+              }}
+              className="text-amber-bright hover:underline cursor-pointer"
             >
-              {g.label} ({count})
+              Reset filters
             </button>
-          )
-        })}
+          </div>
+        )}
       </div>
 
       {/* Cards Grid */}
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-border-subtle bg-surface p-8 text-center text-sm text-stone-secondary">
-          No rules match "{query}". Try searching "school bus", "5000", "demerit", or "hydrant".
+        <div className="rounded-2xl border border-border-subtle bg-surface p-8 text-center space-y-3">
+          <p className="text-sm text-stone-secondary">
+            No rules match &ldquo;{query}&rdquo;. Try searching &ldquo;school bus&rdquo;,
+            &ldquo;5000&rdquo;, &ldquo;demerit&rdquo;, or &ldquo;hydrant&rdquo;.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setQuery('')
+              setGroup('all')
+            }}
+            className="px-4 py-2 rounded-xl bg-amber-accent text-obsidian font-bold text-xs cursor-pointer"
+          >
+            Show All {TESTABLE_NUMBERS.length} Rules
+          </button>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           {filtered.map((item) => (
             <article
               key={item.id}
-              className="rounded-2xl border border-border-subtle bg-surface p-4 sm:p-5 flex flex-col justify-between gap-3"
+              className="rounded-2xl border border-border-subtle bg-surface p-4 sm:p-5 flex flex-col justify-between gap-3 min-w-0"
             >
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <h2 className="font-display font-bold text-sm sm:text-base text-ink leading-snug">
-                    {item.label}
-                  </h2>
-                  <span className="font-mono font-bold text-xs sm:text-sm px-2.5 py-1 rounded-xl bg-amber-soft border border-amber-accent/40 text-amber-bright whitespace-nowrap shrink-0">
+              <div className="space-y-2.5 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono font-bold text-xs sm:text-sm px-2.5 py-1 rounded-xl bg-amber-soft border border-amber-accent/40 text-amber-bright max-w-full break-words">
                     {item.value}
                   </span>
+                  {group === 'all' && (
+                    <span className="font-mono text-[11px] text-stone-muted">
+                      {groupLabelById[item.group]}
+                    </span>
+                  )}
                 </div>
+                <h2 className="font-display font-bold text-sm sm:text-base text-ink leading-snug">
+                  {item.label}
+                </h2>
                 <p className="text-xs sm:text-sm text-stone-secondary leading-relaxed">
                   {item.detail}
                 </p>

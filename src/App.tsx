@@ -78,6 +78,12 @@ export const App: React.FC = () => {
           : undefined
       : undefined
 
+  const initialChallengeFilter: 'all' | 'missed' | 'bookmarked' =
+    navState.route === 'challenge' &&
+    (navState.sub === 'missed' || navState.sub === 'bookmarked')
+      ? navState.sub
+      : 'all'
+
   return (
     <AppShell
       route={navState.route}
@@ -100,8 +106,9 @@ export const App: React.FC = () => {
       )}
       {navState.route === 'challenge' && (
         <PracticeView
-          key="challenge-bank"
+          key={`challenge-${initialChallengeFilter}`}
           mode="challenge"
+          initialChallengeFilter={initialChallengeFilter}
           navigate={navigate}
           onActiveChange={setHideMobileNav}
         />

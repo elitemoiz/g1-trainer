@@ -1003,7 +1003,7 @@ export const ROAD_SIGNS_QUESTIONS: Question[] = [
     handbookRef: 'MTO Driver’s Handbook — Emergency Detour Routes',
   },
 
-  // Bonus Sign Colour/Shape Logic Questions (2 questions -> total 64 road sign questions)
+  // Bonus Sign Colour/Shape Logic Questions
   {
     id: 'rs-63',
     section: 'signs',
@@ -1035,5 +1035,21 @@ export const ROAD_SIGNS_QUESTIONS: Question[] = [
     correctIndex: 1,
     explanation: 'In Ontario, yellow diamonds warn of permanent or ongoing road hazards, while bright orange diamonds specifically alert drivers to temporary construction or maintenance zones.',
     handbookRef: 'MTO Driver’s Handbook — Signs Overview',
+  },
+  {
+    id: 'rs-65',
+    section: 'signs',
+    category: 'road-signs',
+    signId: 'school-bus-both-directions',
+    prompt: 'What does this Ontario regulatory school bus sign require drivers to do when a school bus stops with its upper red lights flashing?',
+    options: [
+      'Only vehicles travelling behind the school bus must stop',
+      'Vehicles approaching from BOTH directions must come to a full stop (at least 20 metres behind if following) until the red lights stop flashing and the bus moves',
+      'Oncoming vehicles may slow to 20 km/h and pass carefully if separated by painted yellow lines',
+      'Stop only between 8:00 a.m. and 4:00 p.m. on school days',
+    ],
+    correctIndex: 1,
+    explanation: 'On any road without a physical median, traffic in BOTH directions must stop for a stopped school bus with flashing upper red lights — at least 20 metres back when approaching from behind, and a safe distance back when oncoming — and wait until the lights stop flashing and the bus moves. Failing to stop carries 6 demerit points and fines of $400–$2,000 on a first offence.',
+    handbookRef: 'MTO Driver’s Handbook — Regulatory Signs (Stopping for School Buses)',
   },
 ]

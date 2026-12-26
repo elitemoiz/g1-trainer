@@ -9,7 +9,13 @@ import {
   Sparkles,
   XCircle,
 } from 'lucide-react'
-import type { AppRoute, PreparedExamQuestion, Question, QuestionCategory } from '../types/trainer'
+import type {
+  AppRoute,
+  ExamSection,
+  PreparedExamQuestion,
+  Question,
+  QuestionCategory,
+} from '../types/trainer'
 import { useTrainerStore } from '../store/useTrainerStore'
 import {
   ALL_QUESTIONS,
@@ -21,18 +27,21 @@ import {
 import { OntarioSignSvg } from '../components/signs/OntarioSignSvg'
 import { CHALLENGE_GRADUATION_STREAK, triggerHaptic } from '../utils/storage'
 
+type ChallengeFilter = 'all' | 'missed' | 'bookmarked'
+type ChallengeSectionFilter = 'all' | ExamSection
+
 interface PracticeViewProps {
   mode: 'practice' | 'challenge'
   initialCategory?: QuestionCategory | 'all'
+  initialChallengeFilter?: ChallengeFilter
   navigate: (route: AppRoute, sub?: string) => void
   onActiveChange: (isActive: boolean) => void
 }
 
-type ChallengeFilter = 'all' | 'missed' | 'bookmarked'
-
 export const PracticeView: React.FC<PracticeViewProps> = ({
   mode,
   initialCategory,
+  initialChallengeFilter = 'all',
   navigate,
   onActiveChange,
 }) => {
@@ -41,31 +50,42 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<QuestionCategory | 'all' | null>(
     mode === 'challenge' ? null : (initialCategory ?? null),
   )
-  const [challengeFilter, setChallengeFilter] = useState<ChallengeFilter>('all')
+  const [challengeFilter, setChallengeFilter] = useState<ChallengeFilter>(initialChallengeFilter)
+  const [challengeSection, setChallengeSection] = useState<ChallengeSectionFilter>('all')
   const [queue, setQueue] = useState<PreparedExamQuestion[]>([])
   const [index, setIndex] = useState(0)
   const [pickedIndex, setPickedIndex] = useState<number | null>(null)
+  const [wasInChallengeBeforeAnswer, setWasInChallengeBeforeAnswer] = useState(false)
   const [sessionCorrect, setSessionCorrect] = useState(0)
   const [sessionTotal, setSessionTotal] = useState(0)
   const [sessionDone, setSessionDone] = useState(false)
+  const [showExitConfirm, setShowExitConfirm] = useState(false)
+
+  const rulesCategoryCount = useMemo(
+    () => CATEGORY_META.filter((c) => c.section === 'rules').length,
+    [],
+  )
+  const showKeycaps = state.preferences.showKeyboardHints
 
   const buildQueue = useCallback(
     (questions: Question[]) => {
-      // Prioritize unseen & weak items slightly while keeping randomized feel
-      const prioritized = [...questions].sort((a, b) => {
-        const pa = state.progressById[a.id]
-        const pb = state.progressById[b.id]
-        const sa = !pa || pa.attempts === 0 ? 0 : pa.inChallengeBank ? 1 : 2
-        const sb = !pb || pb.attempts === 0 ? 0 : pb.inChallengeBank ? 1 : 2
-        if (sa !== sb) return sa - sb
-        return Math.random() - 0.5
-      })
+      // Prioritize unseen & weak items while keeping unbiased randomized order within tiers
+      const prioritized = questions
+        .map((q) => {
+          const p = state.progressById[q.id]
+          const tier = !p || p.attempts === 0 ? 0 : p.inChallengeBank ? 1 : 2
+          return { q, sortKey: tier + Math.random() * 0.9 }
+        })
+        .sort((a, b) => a.sortKey - b.sortKey)
+        .map((item) => item.q)
       setQueue(prioritized.map((q) => prepareShuffledQuestion(q)))
       setIndex(0)
       setPickedIndex(null)
+      setWasInChallengeBeforeAnswer(false)
       setSessionCorrect(0)
       setSessionTotal(0)
       setSessionDone(false)
+      setShowExitConfirm(false)
     },
     [state.progressById],
   )
@@ -84,16 +104,30 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     return { all, missed, bookmarked }
   }, [state.progressById])
 
+  const filteredChallengePool = useMemo(() => {
+    const statusPool = challengePools[challengeFilter]
+    if (challengeSection === 'all') return statusPool
+    return statusPool.filter((q) => q.section === challengeSection)
+  }, [challengePools, challengeFilter, challengeSection])
+
+  const challengeSectionCounts = useMemo(() => {
+    const statusPool = challengePools[challengeFilter]
+    const signs = statusPool.filter((q) => q.section === 'signs').length
+    const rules = statusPool.filter((q) => q.section === 'rules').length
+    return { all: statusPool.length, signs, rules }
+  }, [challengePools, challengeFilter])
+
   // Auto-start when entering with a specific category or in challenge mode
   useEffect(() => {
     if (mode === 'challenge') {
-      const pool = challengePools[challengeFilter]
-      setQueue(shuffleArray(pool).map((q) => prepareShuffledQuestion(q)))
+      setQueue(shuffleArray(filteredChallengePool).map((q) => prepareShuffledQuestion(q)))
       setIndex(0)
       setPickedIndex(null)
+      setWasInChallengeBeforeAnswer(false)
       setSessionCorrect(0)
       setSessionTotal(0)
       setSessionDone(false)
+      setShowExitConfirm(false)
       return
     }
     if (initialCategory) {
@@ -103,9 +137,11 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       buildQueue(qs)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, initialCategory, challengeFilter])
+  }, [mode, initialCategory, challengeFilter, challengeSection])
 
-  const inQuiz = (mode === 'challenge' && queue.length > 0 && !sessionDone) || (mode === 'practice' && selectedCategory !== null && queue.length > 0 && !sessionDone)
+  const inQuiz =
+    (mode === 'challenge' && queue.length > 0 && !sessionDone) ||
+    (mode === 'practice' && selectedCategory !== null && queue.length > 0 && !sessionDone)
 
   useEffect(() => {
     onActiveChange(inQuiz)
@@ -118,19 +154,39 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     buildQueue(qs)
   }
 
+  const exitQuizNow = useCallback(() => {
+    setShowExitConfirm(false)
+    if (mode === 'challenge') {
+      navigate('home')
+    } else if (initialCategory) {
+      setSelectedCategory(null)
+      navigate('practice')
+    } else {
+      setSelectedCategory(null)
+    }
+  }, [initialCategory, mode, navigate])
+
   const currentItem = queue[index]
 
   const handleAnswer = useCallback(
     (optIdx: number) => {
       if (!currentItem || pickedIndex !== null) return
       const isCorrect = optIdx === currentItem.correctIndex
+      const prevInChallenge = Boolean(state.progressById[currentItem.question.id]?.inChallengeBank)
+      setWasInChallengeBeforeAnswer(prevInChallenge)
       setPickedIndex(optIdx)
       setSessionTotal((n) => n + 1)
       if (isCorrect) setSessionCorrect((n) => n + 1)
       recordAnswer(currentItem.question.id, isCorrect)
       triggerHaptic(state.preferences.hapticsEnabled, isCorrect ? 12 : [20, 35, 20])
     },
-    [currentItem, pickedIndex, recordAnswer, state.preferences.hapticsEnabled],
+    [
+      currentItem,
+      pickedIndex,
+      recordAnswer,
+      state.preferences.hapticsEnabled,
+      state.progressById,
+    ],
   )
 
   const handleNext = useCallback(() => {
@@ -138,16 +194,27 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     if (index < queue.length - 1) {
       setIndex((i) => i + 1)
       setPickedIndex(null)
+      setWasInChallengeBeforeAnswer(false)
     } else {
       setSessionDone(true)
     }
   }, [index, pickedIndex, queue.length])
 
-  // Keyboard shortcuts (1-4 answer, Enter next, B bookmark)
+  // Keyboard shortcuts (1-4 answer, Enter next, B bookmark, Esc exit confirm)
   useEffect(() => {
     if (!inQuiz || !currentItem) return
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        if (sessionTotal === 0) {
+          exitQuizNow()
+        } else {
+          setShowExitConfirm((v) => !v)
+        }
+        return
+      }
+      if (showExitConfirm) return
       if (pickedIndex === null && e.key >= '1' && e.key <= '4') {
         e.preventDefault()
         handleAnswer(Number(e.key) - 1)
@@ -161,7 +228,72 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [currentItem, handleAnswer, handleNext, inQuiz, pickedIndex, toggleBookmark])
+  }, [
+    currentItem,
+    exitQuizNow,
+    handleAnswer,
+    handleNext,
+    inQuiz,
+    pickedIndex,
+    sessionTotal,
+    showExitConfirm,
+    toggleBookmark,
+  ])
+
+  const renderChallengeFilterBars = (compact = false) => (
+    <div className={compact ? 'space-y-2' : 'space-y-2.5'}>
+      <div className="flex flex-wrap gap-1.5">
+        {(
+          [
+            { id: 'all', label: `All Weak & Saved (${challengePools.all.length})` },
+            { id: 'missed', label: `Missed Only (${challengePools.missed.length})` },
+            { id: 'bookmarked', label: `Bookmarked Only (${challengePools.bookmarked.length})` },
+          ] as const
+        ).map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            onClick={() => setChallengeFilter(f.id)}
+            className={`${
+              compact ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'
+            } rounded-full font-semibold border transition-colors cursor-pointer ${
+              challengeFilter === f.id
+                ? 'bg-amber-accent text-obsidian border-amber-accent'
+                : 'bg-obsidian text-stone-secondary border-border-subtle hover:text-ink'
+            }`}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-[11px] font-mono text-stone-muted mr-0.5">Section:</span>
+        {(
+          [
+            { id: 'all', label: `All (${challengeSectionCounts.all})` },
+            { id: 'signs', label: `Signs (${challengeSectionCounts.signs})` },
+            { id: 'rules', label: `Rules (${challengeSectionCounts.rules})` },
+          ] as const
+        ).map((sec) => (
+          <button
+            key={sec.id}
+            type="button"
+            onClick={() => setChallengeSection(sec.id)}
+            className={`${
+              compact ? 'px-2.5 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs'
+            } rounded-lg font-mono font-semibold border transition-colors cursor-pointer ${
+              challengeSection === sec.id
+                ? 'bg-surface-elevated text-amber-bright border-amber-accent/50'
+                : 'bg-obsidian/70 text-stone-muted border-border-subtle hover:text-ink'
+            }`}
+          >
+            {sec.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
 
   // =========================================================================
   // CATEGORY PICKER SCREEN (Practice Mode without chosen category)
@@ -192,7 +324,8 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
               All {ALL_QUESTIONS.length} Ontario G1 Questions
             </div>
             <p className="text-xs sm:text-sm text-stone-secondary">
-              Prioritizes unseen and missed questions across Road Signs and all 5 Rules categories.
+              Prioritizes unseen and missed questions across Road Signs and all {rulesCategoryCount}{' '}
+              Rules categories.
             </p>
           </div>
           <ArrowRight className="w-5 h-5 text-amber-bright shrink-0" />
@@ -201,13 +334,25 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           {CATEGORY_META.map((cat) => {
             const qs = getQuestionsByCategory(cat.id)
-            const attempted = qs.filter((q) => (state.progressById[q.id]?.attempts ?? 0) > 0).length
+            let attempted = 0
+            let totalCorrect = 0
+            let totalAttempts = 0
+            for (const q of qs) {
+              const p = state.progressById[q.id]
+              if (p && p.attempts > 0) {
+                attempted += 1
+                totalCorrect += p.correct
+                totalAttempts += p.attempts
+              }
+            }
+            const accuracy =
+              totalAttempts > 0 ? Math.round((totalCorrect / totalAttempts) * 100) : 0
             return (
               <button
                 key={cat.id}
                 type="button"
                 onClick={() => startCategory(cat.id)}
-                className="text-left rounded-2xl border border-border-subtle bg-surface hover:bg-surface-elevated hover:border-border-strong p-5 space-y-2 transition-colors cursor-pointer"
+                className="text-left rounded-2xl border border-border-subtle bg-surface hover:bg-surface-elevated hover:border-border-strong p-5 space-y-2.5 transition-colors cursor-pointer"
               >
                 <div className="flex items-center justify-between text-xs font-mono">
                   <span className="text-stone-muted">
@@ -217,8 +362,25 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                 </div>
                 <div className="font-display font-bold text-base text-ink">{cat.title}</div>
                 <p className="text-xs text-stone-secondary">{cat.description}</p>
-                <div className="text-[11px] font-mono text-stone-muted pt-1">
-                  {attempted}/{qs.length} practiced
+                <div className="space-y-1.5 pt-1">
+                  <div className="flex items-center justify-between text-[11px] font-mono text-stone-muted">
+                    <span>
+                      {attempted}/{qs.length} practiced
+                    </span>
+                    <span className={accuracy >= 80 ? 'text-pass' : 'text-stone-secondary'}>
+                      {attempted > 0 ? `${accuracy}%` : '—'}
+                    </span>
+                  </div>
+                  <div className="h-1.5 rounded-full bg-obsidian overflow-hidden">
+                    <div
+                      className={`h-full rounded-full ${
+                        accuracy >= 80 ? 'bg-pass' : 'bg-amber-accent'
+                      }`}
+                      style={{
+                        width: `${qs.length > 0 ? Math.round((attempted / qs.length) * 100) : 0}%`,
+                      }}
+                    />
+                  </div>
                 </div>
               </button>
             )
@@ -234,33 +396,12 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   if (mode === 'challenge' && queue.length === 0) {
     return (
       <div className="max-w-2xl mx-auto space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-3">
           <div className="flex items-center gap-2.5">
             <Flame className="w-6 h-6 text-amber-accent" />
             <h1 className="font-display text-2xl font-bold text-ink">Challenge Bank</h1>
           </div>
-          <div className="flex gap-1.5">
-            {(
-              [
-                { id: 'all', label: `All (${challengePools.all.length})` },
-                { id: 'missed', label: `Missed (${challengePools.missed.length})` },
-                { id: 'bookmarked', label: `Saved (${challengePools.bookmarked.length})` },
-              ] as const
-            ).map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => setChallengeFilter(f.id)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold border cursor-pointer ${
-                  challengeFilter === f.id
-                    ? 'bg-amber-accent text-obsidian border-amber-accent'
-                    : 'bg-surface text-stone-secondary border-border-subtle'
-                }`}
-              >
-                {f.label}
-              </button>
-            ))}
-          </div>
+          {renderChallengeFilterBars(false)}
         </div>
 
         <div className="rounded-3xl border border-border-subtle bg-surface p-8 text-center space-y-4">
@@ -269,9 +410,11 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
           </div>
           <div className="space-y-1.5">
             <h2 className="font-display text-xl font-bold text-ink">
-              {challengeFilter === 'bookmarked'
-                ? 'No Bookmarked Questions Yet'
-                : 'Zero Weak Spots Queued!'}
+              {challengeSection !== 'all' && challengePools[challengeFilter].length > 0
+                ? `No ${challengeSection === 'signs' ? 'Road Signs' : 'Rules'} in This Filter`
+                : challengeFilter === 'bookmarked'
+                  ? 'No Bookmarked Questions Yet'
+                  : 'Zero Weak Spots Queued!'}
             </h2>
             <p className="text-sm text-stone-secondary max-w-md mx-auto">
               Any question you miss in a mock exam or practice session is automatically tracked here
@@ -279,6 +422,15 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
             </p>
           </div>
           <div className="flex flex-wrap justify-center gap-3 pt-1">
+            {challengeSection !== 'all' && challengePools[challengeFilter].length > 0 && (
+              <button
+                type="button"
+                onClick={() => setChallengeSection('all')}
+                className="px-5 py-3 rounded-2xl bg-amber-accent hover:bg-amber-bright text-obsidian font-display font-bold text-sm cursor-pointer"
+              >
+                Show All Sections ({challengePools[challengeFilter].length})
+              </button>
+            )}
             <button
               type="button"
               onClick={() => navigate('exam')}
@@ -326,9 +478,12 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
               type="button"
               onClick={() => {
                 if (mode === 'challenge') {
-                  setQueue(shuffleArray(challengePools[challengeFilter]).map((q) => prepareShuffledQuestion(q)))
+                  setQueue(
+                    shuffleArray(filteredChallengePool).map((q) => prepareShuffledQuestion(q)),
+                  )
                   setIndex(0)
                   setPickedIndex(null)
+                  setWasInChallengeBeforeAnswer(false)
                   setSessionCorrect(0)
                   setSessionTotal(0)
                   setSessionDone(false)
@@ -343,10 +498,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => {
-                setSelectedCategory(null)
-                navigate(mode === 'challenge' ? 'home' : 'practice')
-              }}
+              onClick={exitQuizNow}
               className="px-5 py-3 rounded-2xl bg-surface-elevated border border-border-subtle text-sm font-semibold text-ink cursor-pointer"
             >
               {mode === 'challenge' ? 'Back to Dashboard' : 'All Categories'}
@@ -363,6 +515,8 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   const isBookmarked = Boolean(progress?.bookmarked)
   const isAnswered = pickedIndex !== null
   const answeredCorrectly = pickedIndex === currentItem.correctIndex
+  const justGraduated =
+    isAnswered && answeredCorrectly && wasInChallengeBeforeAnswer && !progress?.inChallengeBank
   const activeCatMeta = CATEGORY_META.find((c) => c.id === currentItem.question.category)
 
   return (
@@ -374,16 +528,21 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
             <button
               type="button"
               onClick={() => {
-                if (mode === 'challenge') {
-                  navigate('home')
+                if (sessionTotal === 0) {
+                  exitQuizNow()
                 } else {
-                  setSelectedCategory(null)
+                  setShowExitConfirm((v) => !v)
                 }
               }}
-              className="p-1.5 -ml-1 rounded-lg text-stone-secondary hover:text-ink hover:bg-surface-elevated cursor-pointer"
-              aria-label="Back"
+              className="inline-flex items-center gap-1 p-1.5 -ml-1 rounded-lg text-stone-secondary hover:text-ink hover:bg-surface-elevated cursor-pointer"
+              aria-label="Exit practice session"
             >
               <ArrowLeft className="w-4 h-4" />
+              {showKeycaps && (
+                <kbd className="hidden sm:pointer-fine:inline-flex items-center px-1 rounded bg-obsidian border border-border-subtle font-mono text-[10px] text-stone-muted">
+                  Esc
+                </kbd>
+              )}
             </button>
             <span className="font-display font-bold text-sm text-ink">
               {mode === 'challenge'
@@ -403,30 +562,36 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
           </div>
         </div>
 
-        {mode === 'challenge' && (
-          <div className="flex flex-wrap gap-1.5">
-            {(
-              [
-                { id: 'all', label: `All (${challengePools.all.length})` },
-                { id: 'missed', label: `Missed (${challengePools.missed.length})` },
-                { id: 'bookmarked', label: `Saved (${challengePools.bookmarked.length})` },
-              ] as const
-            ).map((f) => (
+        {/* Exit Confirmation Guard */}
+        {showExitConfirm && (
+          <div
+            role="alertdialog"
+            aria-label="Exit practice confirmation"
+            className="rounded-xl border border-amber-accent/40 bg-amber-soft/70 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 animate-slide-in"
+          >
+            <span className="text-xs text-ink">
+              Leave this drill? Your answers so far are already saved locally.
+            </span>
+            <div className="flex items-center gap-2 shrink-0">
               <button
-                key={f.id}
                 type="button"
-                onClick={() => setChallengeFilter(f.id)}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer ${
-                  challengeFilter === f.id
-                    ? 'bg-amber-accent text-obsidian border-amber-accent'
-                    : 'bg-obsidian text-stone-secondary border-border-subtle'
-                }`}
+                onClick={() => setShowExitConfirm(false)}
+                className="px-3 py-1.5 rounded-lg bg-surface-elevated border border-border-strong text-xs font-semibold text-ink cursor-pointer"
               >
-                {f.label}
+                Keep Drilling
               </button>
-            ))}
+              <button
+                type="button"
+                onClick={exitQuizNow}
+                className="px-3 py-1.5 rounded-lg bg-amber-accent text-obsidian text-xs font-bold cursor-pointer"
+              >
+                Exit
+              </button>
+            </div>
           </div>
         )}
+
+        {mode === 'challenge' && renderChallengeFilterBars(true)}
 
         <div className="h-1.5 rounded-full bg-obsidian overflow-hidden">
           <div
@@ -438,17 +603,34 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
 
       {/* Question Card */}
       <article className="rounded-3xl border border-border-subtle bg-surface p-5 sm:p-6 space-y-5">
-        <div className="flex items-center justify-between gap-2 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="font-mono text-stone-muted">
             {activeCatMeta?.shortTitle ?? currentItem.question.category}
           </span>
-          {progress?.inChallengeBank && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-soft border border-amber-accent/40 text-amber-bright font-mono text-[11px]">
-              <Flame className="w-3 h-3" />
-              <span>
-                {progress.consecutiveCorrect}/{CHALLENGE_GRADUATION_STREAK} to master
-              </span>
+          {justGraduated ? (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-pass-soft border border-pass/40 text-pass font-mono text-[11px] font-semibold">
+              <Sparkles className="w-3 h-3" />
+              <span>Mastered ({CHALLENGE_GRADUATION_STREAK}/{CHALLENGE_GRADUATION_STREAK})</span>
             </span>
+          ) : (
+            progress?.inChallengeBank && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-soft border border-amber-accent/40 text-amber-bright font-mono text-[11px]">
+                <Flame className="w-3 h-3" />
+                <span>
+                  {progress.consecutiveCorrect}/{CHALLENGE_GRADUATION_STREAK} to master
+                </span>
+                <span className="inline-flex items-center gap-0.5 ml-0.5" aria-hidden="true">
+                  {Array.from({ length: CHALLENGE_GRADUATION_STREAK }).map((_, dotIdx) => (
+                    <span
+                      key={dotIdx}
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        dotIdx < progress.consecutiveCorrect ? 'bg-pass' : 'bg-stone-muted/50'
+                      }`}
+                    />
+                  ))}
+                </span>
+              </span>
+            )
           )}
         </div>
 
@@ -505,8 +687,11 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                     <CheckCircle2 className="w-4 h-4" />
                   ) : isAnswered && isPicked ? (
                     <XCircle className="w-4 h-4" />
-                  ) : state.preferences.showKeyboardHints ? (
-                    idx + 1
+                  ) : showKeycaps ? (
+                    <>
+                      <span className="hidden pointer-fine:inline">{idx + 1}</span>
+                      <span className="pointer-fine:hidden">{String.fromCharCode(65 + idx)}</span>
+                    </>
                   ) : (
                     String.fromCharCode(65 + idx)
                   )}
@@ -520,22 +705,28 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
         {/* Instant Plain-English Explanation */}
         {isAnswered && (
           <div
-            className={`rounded-2xl border p-4 space-y-2 animate-slide-in ${
+            className={`rounded-2xl border p-4 space-y-2.5 animate-slide-in ${
               answeredCorrectly
                 ? 'bg-pass-soft/50 border-pass/35'
                 : 'bg-fail-soft/50 border-fail/35'
             }`}
           >
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span
                 className={`inline-flex items-center gap-1.5 font-display font-bold text-sm ${
                   answeredCorrectly ? 'text-pass' : 'text-fail'
                 }`}
               >
                 {answeredCorrectly ? (
-                  <>
-                    <CheckCircle2 className="w-4 h-4" /> Correct!
-                  </>
+                  justGraduated ? (
+                    <>
+                      <Sparkles className="w-4 h-4" /> Mastered! Graduated from Challenge Bank
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="w-4 h-4" /> Correct!
+                    </>
+                  )
                 ) : (
                   <>
                     <XCircle className="w-4 h-4" /> Not quite — saved to Challenge Bank
@@ -556,8 +747,8 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
             <p className="text-sm text-ink/95 leading-relaxed">
               {currentItem.question.explanation}
             </p>
-            <div className="text-[11px] font-mono text-stone-secondary pt-0.5">
-              Source: {currentItem.question.handbookRef}
+            <div className="inline-flex items-center px-2.5 py-1 rounded-full bg-surface-elevated/90 border border-border-subtle text-[11px] font-mono text-stone-secondary">
+              MTO Ref: {currentItem.question.handbookRef}
             </div>
           </div>
         )}
@@ -577,6 +768,11 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
           >
             <Bookmark className="w-4 h-4" fill={isBookmarked ? 'currentColor' : 'none'} />
             <span>{isBookmarked ? 'Saved' : 'Bookmark'}</span>
+            {showKeycaps && (
+              <kbd className="hidden sm:pointer-fine:inline-flex items-center px-1.5 py-0.5 rounded bg-obsidian/70 border border-border-subtle font-mono text-[10px] text-stone-muted">
+                B
+              </kbd>
+            )}
           </button>
 
           <button
@@ -586,6 +782,11 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
             className="flex-1 sm:flex-none sm:min-w-48 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-amber-accent hover:bg-amber-bright text-obsidian font-display font-bold text-sm transition-colors disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
           >
             <span>{index === queue.length - 1 ? 'Finish Session' : 'Next Question'}</span>
+            {showKeycaps && (
+              <kbd className="hidden sm:pointer-fine:inline-flex items-center px-1.5 py-0.5 rounded bg-obsidian/20 border border-obsidian/25 font-mono text-[10px] text-obsidian">
+                Enter
+              </kbd>
+            )}
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>

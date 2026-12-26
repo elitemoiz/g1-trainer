@@ -1,5 +1,6 @@
-import React, { useRef, useState } from 'react'
+import React, { useMemo, useRef, useState } from 'react'
 import {
+  Check,
   CheckCircle2,
   Copy,
   Download,
@@ -35,9 +36,16 @@ export const SettingsView: React.FC = () => {
     text: string
   } | null>(null)
   const [confirmReset, setConfirmReset] = useState(false)
+  const [copiedSync, setCopiedSync] = useState(false)
 
-  const attemptedCount = Object.values(state.progressById).filter((p) => p.attempts > 0).length
-  const knownSignsCount = Object.values(state.cardStatusBySignId).filter((s) => s === 'known').length
+  const attemptedCount = useMemo(
+    () => ALL_QUESTIONS.filter((q) => (state.progressById[q.id]?.attempts ?? 0) > 0).length,
+    [state.progressById],
+  )
+  const knownSignsCount = useMemo(
+    () => SIGNS.filter((s) => state.cardStatusBySignId[s.id] === 'known').length,
+    [state.cardStatusBySignId],
+  )
 
   const handleDownloadBackup = () => {
     const json = getBackupJson()
@@ -48,7 +56,7 @@ export const SettingsView: React.FC = () => {
     a.href = url
     a.download = `g1-ontario-backup-${today}.json`
     a.click()
-    URL.revokeObjectURL(url)
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
     setStatusMessage({ type: 'ok', text: `Downloaded g1-ontario-backup-${today}.json` })
   }
 
@@ -73,6 +81,8 @@ export const SettingsView: React.FC = () => {
     const code = getSyncCode()
     try {
       await navigator.clipboard.writeText(code)
+      setCopiedSync(true)
+      window.setTimeout(() => setCopiedSync(false), 2000)
       setStatusMessage({
         type: 'ok',
         text: 'Sync Code copied to clipboard — paste it on your phone or PC to transfer progress.',
@@ -250,8 +260,8 @@ export const SettingsView: React.FC = () => {
               onClick={() => void handleCopySyncCode()}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-soft border border-amber-accent/40 text-amber-bright text-xs font-semibold cursor-pointer"
             >
-              <Copy className="w-3.5 h-3.5" />
-              <span>Copy My Sync Code</span>
+              {copiedSync ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedSync ? 'Copied!' : 'Copy My Sync Code'}</span>
             </button>
           </div>
           <textarea
@@ -290,23 +300,40 @@ export const SettingsView: React.FC = () => {
             title: 'Tactile vibration feedback on Android',
             desc: 'Subtle haptic pulse when tapping answers or swiping sign flashcards.',
           },
-        ].map((pref) => (
-          <label
-            key={pref.key}
-            className="flex items-center justify-between gap-4 py-2 cursor-pointer"
-          >
-            <div>
-              <div className="text-sm font-medium text-ink">{pref.title}</div>
-              <div className="text-xs text-stone-muted">{pref.desc}</div>
+        ].map((pref) => {
+          const enabled = state.preferences[pref.key]
+          return (
+            <div
+              key={pref.key}
+              className="flex items-center justify-between gap-4 py-2"
+            >
+              <div>
+                <div className="text-sm font-medium text-ink">{pref.title}</div>
+                <div className="text-xs text-stone-muted">{pref.desc}</div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={enabled}
+                aria-label={pref.title}
+                onClick={() => updatePreferences({ [pref.key]: !enabled })}
+                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors cursor-pointer ${
+                  enabled
+                    ? 'bg-amber-accent border-amber-accent'
+                    : 'bg-obsidian border-border-strong'
+                }`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 rounded-full transition-transform ${
+                    enabled
+                      ? 'translate-x-5.5 bg-obsidian'
+                      : 'translate-x-1 bg-stone-secondary'
+                  }`}
+                />
+              </button>
             </div>
-            <input
-              type="checkbox"
-              checked={state.preferences[pref.key]}
-              onChange={(e) => updatePreferences({ [pref.key]: e.target.checked })}
-              className="w-5 h-5 accent-amber-accent cursor-pointer shrink-0"
-            />
-          </label>
-        ))}
+          )
+        })}
       </section>
 
       {/* Danger Zone */}

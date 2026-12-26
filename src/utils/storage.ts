@@ -58,11 +58,26 @@ function sanitizeProgress(raw: unknown): QuestionProgress | null {
 function sanitizeAttempt(raw: unknown): ExamAttempt | null {
   if (!isPlainObject(raw)) return null
   if (typeof raw.id !== 'string' || typeof raw.completedAt !== 'string') return null
-  if (typeof raw.signsScore !== 'number' || typeof raw.rulesScore !== 'number') return null
-  const signsTotal = typeof raw.signsTotal === 'number' ? raw.signsTotal : EXAM_SECTION_COUNT
-  const rulesTotal = typeof raw.rulesTotal === 'number' ? raw.rulesTotal : EXAM_SECTION_COUNT
-  const signsPassed = raw.signsScore >= EXAM_PASS_THRESHOLD
-  const rulesPassed = raw.rulesScore >= EXAM_PASS_THRESHOLD
+  if (
+    typeof raw.signsScore !== 'number' ||
+    !Number.isFinite(raw.signsScore) ||
+    typeof raw.rulesScore !== 'number' ||
+    !Number.isFinite(raw.rulesScore)
+  ) {
+    return null
+  }
+  const signsTotal =
+    typeof raw.signsTotal === 'number' && Number.isFinite(raw.signsTotal) && raw.signsTotal >= 1
+      ? Math.floor(raw.signsTotal)
+      : EXAM_SECTION_COUNT
+  const rulesTotal =
+    typeof raw.rulesTotal === 'number' && Number.isFinite(raw.rulesTotal) && raw.rulesTotal >= 1
+      ? Math.floor(raw.rulesTotal)
+      : EXAM_SECTION_COUNT
+  const signsScore = Math.max(0, Math.min(signsTotal, Math.floor(raw.signsScore)))
+  const rulesScore = Math.max(0, Math.min(rulesTotal, Math.floor(raw.rulesScore)))
+  const signsPassed = signsScore >= Math.ceil(signsTotal * 0.8)
+  const rulesPassed = rulesScore >= Math.ceil(rulesTotal * 0.8)
   const answers: ExamAnswerRecord[] = Array.isArray(raw.answers)
     ? raw.answers
         .filter((a): a is Record<string, unknown> => isPlainObject(a) && typeof a.questionId === 'string')
@@ -82,8 +97,8 @@ function sanitizeAttempt(raw: unknown): ExamAttempt | null {
   return {
     id: raw.id,
     completedAt: raw.completedAt,
-    signsScore: raw.signsScore,
-    rulesScore: raw.rulesScore,
+    signsScore,
+    rulesScore,
     signsTotal,
     rulesTotal,
     signsPassed,
@@ -105,14 +120,18 @@ export function validateAndNormalizeState(raw: unknown): TrainerState {
     throw new Error('Backup data is missing required study progress fields.')
   }
 
+  const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
+
   const progressById: Record<string, QuestionProgress> = {}
   for (const [qId, val] of Object.entries(raw.progressById)) {
+    if (UNSAFE_KEYS.has(qId)) continue
     const clean = sanitizeProgress(val)
     if (clean) progressById[qId] = clean
   }
 
   const cardStatusBySignId: Record<string, SignCardStatus> = {}
   for (const [signId, status] of Object.entries(raw.cardStatusBySignId)) {
+    if (UNSAFE_KEYS.has(signId)) continue
     if (status === 'unseen' || status === 'learning' || status === 'known') {
       cardStatusBySignId[signId] = status
     }
@@ -367,13 +386,20 @@ export function importSyncCode(rawCode: string): TrainerState {
   if (!trimmed.startsWith(SYNC_PREFIX)) {
     throw new Error('Sync code must start with "G1ON1:".')
   }
-  const body = trimmed.slice(SYNC_PREFIX.length).replace(/-/g, '+').replace(/_/g, '/')
+  const compactBody = trimmed.slice(SYNC_PREFIX.length).replace(/\s+/g, '')
+  if (!compactBody) {
+    throw new Error('Sync code is incomplete or corrupted. Make sure you copied the entire string.')
+  }
+  const body = compactBody.replace(/-/g, '+').replace(/_/g, '/')
   const padded = body + '='.repeat((4 - (body.length % 4)) % 4)
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(padded)) {
+    throw new Error('Sync code is incomplete or corrupted. Make sure you copied the entire string.')
+  }
   try {
     const json = base64ToUtf8(padded)
     return importBackupJson(json)
   } catch (err) {
-    if (err instanceof Error && err.message.includes('Backup')) {
+    if (err instanceof Error && err.message.toLowerCase().includes('backup')) {
       throw err
     }
     throw new Error('Sync code is incomplete or corrupted. Make sure you copied the entire string.')

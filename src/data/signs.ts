@@ -48,7 +48,7 @@ export const SIGN_CATEGORIES: SignCategoryMeta[] = [
 
 export const SIGNS: RoadSignDef[] = [
   // =========================================================================
-  // 1. UNIQUE & PRIORITY SHAPES (6)
+  // 1. UNIQUE & PRIORITY SHAPES
   // =========================================================================
   {
     id: 'stop',
@@ -112,7 +112,7 @@ export const SIGNS: RoadSignDef[] = [
   },
 
   // =========================================================================
-  // 2. REGULATORY SIGNS (22)
+  // 2. REGULATORY SIGNS
   // =========================================================================
   {
     id: 'max-speed-80',
@@ -334,9 +334,19 @@ export const SIGNS: RoadSignDef[] = [
     lawNote: 'Mandatory under Ontario law whenever you can safely slow down or move over to let the bus merge.',
     memoryCue: 'Bus beside a yield triangle = let the signalling bus pull back into your lane.',
   },
+  {
+    id: 'school-bus-both-directions',
+    name: 'Stop for School Bus — Both Directions',
+    category: 'regulatory',
+    shapeLabel: 'Vertical rectangle with tab',
+    colorLabel: 'White with red STOP header, black school bus with flashing red lights, and BOTH DIRECTIONS tab',
+    meaning: 'When a school bus stops with its upper red lights flashing on an undivided road, traffic approaching from BOTH directions must come to a complete stop.',
+    lawNote: 'Stop at least 20 metres behind the bus (or at a safe distance when approaching from the front) and remain stopped until the red lights stop flashing and the bus moves. Failing to stop carries 6 demerit points and heavy fines ($400–$2,000 first offence).',
+    memoryCue: 'Undivided road + flashing red school bus lights = BOTH directions stop (only a physical median exempts oncoming traffic).',
+  },
 
   // =========================================================================
-  // 3. WARNING SIGNS (22)
+  // 3. WARNING SIGNS
   // =========================================================================
   {
     id: 'curve-ahead',
@@ -560,7 +570,7 @@ export const SIGNS: RoadSignDef[] = [
   },
 
   // =========================================================================
-  // 4. TEMPORARY CONDITIONS / CONSTRUCTION (8)
+  // 4. TEMPORARY CONDITIONS / CONSTRUCTION
   // =========================================================================
   {
     id: 'road-work-ahead',
@@ -644,17 +654,17 @@ export const SIGNS: RoadSignDef[] = [
   },
 
   // =========================================================================
-  // 5. INFORMATION & DIRECTION (4)
+  // 5. INFORMATION & DIRECTION
   // =========================================================================
   {
     id: 'freeway-exit',
-    name: 'Freeway Interchange Exit (Distance-Numbered)',
+    name: 'Highway 401 Exit 204 (Distance-Numbered)',
     category: 'information',
     shapeLabel: 'Horizontal guide rectangle with top exit tab',
-    colorLabel: 'Guide green with white text, border, and exit arrow',
-    meaning: 'Shows an upcoming freeway exit and direction. On Ontario 400-series highways, exit numbers match kilometre distance from the highway start.',
-    lawNote: 'Move into the exit lane early and wait until you are fully in the deceleration lane before braking.',
-    memoryCue: 'Green highway guide sign = directions & distance-based exit numbers (Exit 204 ≈ km 204).',
+    colorLabel: 'Guide green with white text, Ontario 401 shield, and exit arrow',
+    meaning: 'Shows an upcoming freeway interchange and direction. On Ontario 400-series highways, exit numbers match kilometre distance from the highway start (e.g., Hwy 401 Exit 204 is roughly 204 km from Windsor).',
+    lawNote: 'Move into the exit lane early and wait until you are fully in the deceleration lane before slowing down.',
+    memoryCue: 'Green highway guide sign = directions & distance-based exit numbers (Hwy 401 Exit 204 ≈ 204 km from Windsor).',
   },
   {
     id: 'hospital',

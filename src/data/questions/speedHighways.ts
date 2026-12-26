@@ -331,4 +331,19 @@ export const SPEED_HIGHWAYS_QUESTIONS: Question[] = [
     explanation: 'Large commercial trucks have huge blind spots directly behind, directly in front, and along both sides (especially the right). Never linger beside them, and ensure you see their whole cab in your mirror before pulling back ahead of them.',
     handbookRef: 'MTO Driver’s Handbook — Sharing the Road with Large Trucks',
   },
+  {
+    id: 'sh-23',
+    section: 'rules',
+    category: 'speed-highways',
+    prompt: 'When parking on a curve, hill, or rural roadway, what minimum clear sightline must approaching drivers have in BOTH directions for parking to be legal?',
+    options: [
+      '60 metres in both directions',
+      '100 metres in both directions',
+      '125 metres in both directions',
+      '150 metres in both directions',
+    ],
+    correctIndex: 2,
+    explanation: 'Under the MTO Driver’s Handbook, never park on a curve, hill, or anywhere approaching vehicles cannot clearly see your car from at least 125 metres in both directions (distinct from the 150-metre visibility requirement for making a U-turn).',
+    handbookRef: 'MTO Driver’s Handbook — Parking Rules',
+  },
 ]

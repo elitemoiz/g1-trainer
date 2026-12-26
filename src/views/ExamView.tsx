@@ -12,11 +12,12 @@ import {
   Grid2x2,
   RotateCcw,
   ShieldCheck,
+  X,
   XCircle,
 } from 'lucide-react'
 import type { AppRoute, ExamAttempt, PreparedExamQuestion } from '../types/trainer'
 import { useTrainerStore } from '../store/useTrainerStore'
-import { buildDriveTestExam, ALL_QUESTIONS } from '../data/questions'
+import { ALL_QUESTIONS, CATEGORY_META, buildDriveTestExam } from '../data/questions'
 import { OntarioSignSvg } from '../components/signs/OntarioSignSvg'
 import {
   EXAM_PASS_THRESHOLD,
@@ -48,8 +49,16 @@ export const ExamView: React.FC<ExamViewProps> = ({ navigate, onActiveChange }) 
   const [latestAttempt, setLatestAttempt] = useState<ExamAttempt | null>(null)
   const [reviewFilter, setReviewFilter] = useState<ReviewFilter>('all')
   const [unansweredWarning, setUnansweredWarning] = useState(false)
+  const [showExitConfirm, setShowExitConfirm] = useState(false)
+
+  const rulesCategoryCount = useMemo(
+    () => CATEGORY_META.filter((c) => c.section === 'rules').length,
+    [],
+  )
+  const passPercent = Math.round((EXAM_PASS_THRESHOLD / EXAM_SECTION_COUNT) * 100)
 
   const isRunning = stage === 'part1-signs' || stage === 'part2-rules'
+  const showKeycaps = state.preferences.showKeyboardHints
 
   useEffect(() => {
     onActiveChange(stage !== 'intro' && stage !== 'results')
@@ -73,6 +82,7 @@ export const ExamView: React.FC<ExamViewProps> = ({ navigate, onActiveChange }) 
     setLatestAttempt(null)
     setShowNavGrid(false)
     setUnansweredWarning(false)
+    setShowExitConfirm(false)
     setStage('part1-signs')
   }, [state.progressById])
 
@@ -109,6 +119,7 @@ export const ExamView: React.FC<ExamViewProps> = ({ navigate, onActiveChange }) 
       }
       setUnansweredWarning(false)
       setShowNavGrid(false)
+      setShowExitConfirm(false)
 
       if (stage === 'part1-signs') {
         setStage('intermission')
@@ -154,11 +165,17 @@ export const ExamView: React.FC<ExamViewProps> = ({ navigate, onActiveChange }) 
     }
   }, [partIndex])
 
-  // Keyboard shortcuts during active exam
+  // Keyboard shortcuts during active exam & intermission
   useEffect(() => {
-    if (!isRunning || !currentItem) return
+    if (!isRunning && stage !== 'intermission') return
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        setShowExitConfirm((v) => !v)
+        return
+      }
+      if (showExitConfirm || !isRunning || !currentItem) return
       if (e.key >= '1' && e.key <= '4') {
         e.preventDefault()
         selectOption(Number(e.key) - 1)
@@ -168,6 +185,10 @@ export const ExamView: React.FC<ExamViewProps> = ({ navigate, onActiveChange }) 
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault()
         goPrev()
+      } else if (e.key === 'ArrowRight' && partIndex < currentList.length - 1) {
+        e.preventDefault()
+        setPartIndex((i) => i + 1)
+        setUnansweredWarning(false)
       } else if (e.key.toLowerCase() === 'b') {
         e.preventDefault()
         toggleBookmark(currentItem.question.id)
@@ -175,7 +196,18 @@ export const ExamView: React.FC<ExamViewProps> = ({ navigate, onActiveChange }) 
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [currentItem, goNext, goPrev, isRunning, selectOption, toggleBookmark])
+  }, [
+    currentItem,
+    currentList.length,
+    goNext,
+    goPrev,
+    isRunning,
+    partIndex,
+    selectOption,
+    showExitConfirm,
+    stage,
+    toggleBookmark,
+  ])
 
   // =========================================================================
   // INTRO SCREEN
@@ -205,16 +237,22 @@ export const ExamView: React.FC<ExamViewProps> = ({ navigate, onActiveChange }) 
               <div className="font-mono text-xs text-amber-bright">PART 1 • {EXAM_SECTION_COUNT} QUESTIONS</div>
               <div className="font-display font-bold text-base text-ink">Road Signs</div>
               <p className="text-xs text-stone-secondary">
-                Pass mark: <strong className="text-ink">{EXAM_PASS_THRESHOLD}/{EXAM_SECTION_COUNT} (80%)</strong>. Every
-                sign rendered in crisp local SVG.
+                Pass mark:{' '}
+                <strong className="text-ink">
+                  {EXAM_PASS_THRESHOLD}/{EXAM_SECTION_COUNT} ({passPercent}%)
+                </strong>
+                . Every sign rendered in crisp local SVG.
               </p>
             </div>
             <div className="rounded-2xl bg-surface-elevated border border-border-subtle p-4 space-y-1">
               <div className="font-mono text-xs text-amber-bright">PART 2 • {EXAM_SECTION_COUNT} QUESTIONS</div>
               <div className="font-display font-bold text-base text-ink">Rules of the Road</div>
               <p className="text-xs text-stone-secondary">
-                Pass mark: <strong className="text-ink">{EXAM_PASS_THRESHOLD}/{EXAM_SECTION_COUNT} (80%)</strong>.
-                Balanced across all 5 Ontario rules categories.
+                Pass mark:{' '}
+                <strong className="text-ink">
+                  {EXAM_PASS_THRESHOLD}/{EXAM_SECTION_COUNT} ({passPercent}%)
+                </strong>
+                . Balanced across all {rulesCategoryCount} Ontario rules categories.
               </p>
             </div>
           </div>
@@ -231,12 +269,14 @@ export const ExamView: React.FC<ExamViewProps> = ({ navigate, onActiveChange }) 
                 automatically enter your Challenge Bank.
               </span>
             </li>
-            <li className="flex items-start gap-2">
+            <li className="hidden pointer-fine:flex items-start gap-2">
               <CheckCircle2 className="w-4 h-4 text-pass shrink-0 mt-0.5" />
               <span>
-                Desktop shortcuts: <kbd className="px-1.5 py-0.5 rounded bg-obsidian border border-border-subtle font-mono text-xs">1–4</kbd> pick answer,{' '}
+                Desktop shortcuts:{' '}
+                <kbd className="px-1.5 py-0.5 rounded bg-obsidian border border-border-subtle font-mono text-xs">1–4</kbd> pick answer,{' '}
                 <kbd className="px-1.5 py-0.5 rounded bg-obsidian border border-border-subtle font-mono text-xs">Enter</kbd> next,{' '}
-                <kbd className="px-1.5 py-0.5 rounded bg-obsidian border border-border-subtle font-mono text-xs">B</kbd> bookmark.
+                <kbd className="px-1.5 py-0.5 rounded bg-obsidian border border-border-subtle font-mono text-xs">B</kbd> bookmark,{' '}
+                <kbd className="px-1.5 py-0.5 rounded bg-obsidian border border-border-subtle font-mono text-xs">Esc</kbd> exit.
               </span>
             </li>
           </ul>
@@ -269,7 +309,30 @@ export const ExamView: React.FC<ExamViewProps> = ({ navigate, onActiveChange }) 
   if (stage === 'intermission' && examData) {
     const answeredSigns = examData.signs.filter((s) => selectedByQId[s.question.id] !== undefined).length
     return (
-      <div className="max-w-xl mx-auto">
+      <div className="max-w-xl mx-auto space-y-4">
+        {showExitConfirm && (
+          <div className="rounded-2xl border border-fail/40 bg-fail-soft/75 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-slide-in">
+            <p className="text-xs sm:text-sm text-ink">
+              Exit this mock exam? Your in-progress answers won&apos;t be scored.
+            </p>
+            <div className="flex gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowExitConfirm(false)}
+                className="px-3 py-1.5 rounded-xl bg-surface-elevated border border-border-strong text-xs font-semibold text-ink cursor-pointer"
+              >
+                Keep Going
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('home')}
+                className="px-3 py-1.5 rounded-xl bg-fail text-obsidian text-xs font-bold cursor-pointer"
+              >
+                Exit Exam
+              </button>
+            </div>
+          </div>
+        )}
         <div className="rounded-3xl border border-border-subtle bg-surface p-6 sm:p-8 text-center space-y-5">
           <div className="w-12 h-12 rounded-2xl bg-amber-soft border border-amber-accent/40 text-amber-bright flex items-center justify-center mx-auto">
             <CheckCircle2 className="w-6 h-6" />
@@ -315,7 +378,7 @@ export const ExamView: React.FC<ExamViewProps> = ({ navigate, onActiveChange }) 
   }
 
   // =========================================================================
-  // RESULTS & FULL 40-QUESTION REVIEW
+  // RESULTS & FULL QUESTION-BY-QUESTION REVIEW
   // =========================================================================
   if (stage === 'results' && examData && latestAttempt) {
     const allPrepared = [...examData.signs, ...examData.rules]
@@ -428,11 +491,11 @@ export const ExamView: React.FC<ExamViewProps> = ({ navigate, onActiveChange }) 
             {missedCount > 0 && (
               <button
                 type="button"
-                onClick={() => navigate('challenge')}
+                onClick={() => navigate('challenge', 'missed')}
                 className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-amber-accent hover:bg-amber-bright text-obsidian font-display font-bold text-sm transition-colors cursor-pointer"
               >
                 <Flame className="w-4 h-4" />
-                <span>Drill {missedCount} Missed in Challenge Bank</span>
+                <span>Drill {missedCount} Missed Questions</span>
               </button>
             )}
             <button
@@ -496,9 +559,12 @@ export const ExamView: React.FC<ExamViewProps> = ({ navigate, onActiveChange }) 
                     className="rounded-2xl border border-border-subtle bg-surface p-4 sm:p-5 space-y-3"
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono text-xs px-2 py-0.5 rounded bg-surface-elevated text-stone-secondary">
                           Q{number}
+                        </span>
+                        <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-obsidian border border-border-subtle text-stone-muted">
+                          {prepared.question.section === 'signs' ? 'Part 1 • Signs' : 'Part 2 • Rules'}
                         </span>
                         <span
                           className={`inline-flex items-center gap-1 text-xs font-semibold ${
@@ -554,11 +620,11 @@ export const ExamView: React.FC<ExamViewProps> = ({ navigate, onActiveChange }) 
                             {prepared.options[prepared.correctIndex]}
                           </div>
                         </div>
-                        <div className="rounded-xl bg-surface-elevated/80 border border-border-subtle px-3.5 py-2.5 text-xs sm:text-sm text-stone-secondary leading-relaxed">
+                        <div className="rounded-xl bg-surface-elevated/80 border border-border-subtle px-3.5 py-2.5 text-xs sm:text-sm text-stone-secondary leading-relaxed space-y-2">
                           <p>{prepared.question.explanation}</p>
-                          <p className="text-[11px] font-mono text-stone-muted mt-1.5">
-                            Ref: {prepared.question.handbookRef}
-                          </p>
+                          <div className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-obsidian border border-border-subtle text-[11px] font-mono text-stone-muted">
+                            MTO Ref: {prepared.question.handbookRef}
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -588,8 +654,26 @@ export const ExamView: React.FC<ExamViewProps> = ({ navigate, onActiveChange }) 
       {/* Compact Exam Status Bar */}
       <div className="rounded-2xl border border-border-subtle bg-surface px-4 py-3 space-y-2.5">
         <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="font-mono font-semibold text-amber-bright">{sectionLabel}</span>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={() => setShowExitConfirm((v) => !v)}
+              aria-label="Exit mock exam"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-surface-elevated border border-border-subtle text-stone-secondary hover:text-ink hover:border-border-strong transition-colors cursor-pointer shrink-0"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline font-medium">Exit</span>
+              {showKeycaps && (
+                <kbd className="hidden sm:pointer-fine:inline-flex items-center px-1 rounded bg-obsidian border border-border-subtle font-mono text-[10px] text-stone-muted">
+                  Esc
+                </kbd>
+              )}
+            </button>
+            <span className="font-mono font-semibold text-amber-bright truncate">
+              {sectionLabel}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             {state.preferences.showTimerInExam && (
               <span className="inline-flex items-center gap-1 font-mono text-stone-secondary">
                 <Clock className="w-3.5 h-3.5" />
@@ -610,6 +694,35 @@ export const ExamView: React.FC<ExamViewProps> = ({ navigate, onActiveChange }) 
           </div>
         </div>
 
+        {/* Exit Confirmation Guard */}
+        {showExitConfirm && (
+          <div
+            role="alertdialog"
+            aria-label="Exit mock exam confirmation"
+            className="rounded-xl border border-fail/40 bg-fail-soft/75 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 animate-slide-in"
+          >
+            <span className="text-xs text-ink">
+              Exit mock exam? Unsubmitted answers for this run will be discarded.
+            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowExitConfirm(false)}
+                className="px-3 py-1.5 rounded-lg bg-surface-elevated border border-border-strong text-xs font-semibold text-ink cursor-pointer"
+              >
+                Resume
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('home')}
+                className="px-3 py-1.5 rounded-lg bg-fail text-obsidian text-xs font-bold cursor-pointer"
+              >
+                Exit Exam
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Progress Bar */}
         <div className="h-1.5 rounded-full bg-obsidian overflow-hidden">
           <div
@@ -620,7 +733,7 @@ export const ExamView: React.FC<ExamViewProps> = ({ navigate, onActiveChange }) 
 
         {/* Collapsible Question Navigator */}
         {showNavGrid && (
-          <div className="pt-2 border-t border-border-subtle grid grid-cols-10 gap-1.5">
+          <div className="pt-2 border-t border-border-subtle grid grid-cols-5 sm:grid-cols-10 gap-1.5">
             {currentList.map((item, idx) => {
               const answered = selectedByQId[item.question.id] !== undefined
               const isCurrent = idx === partIndex
@@ -691,7 +804,14 @@ export const ExamView: React.FC<ExamViewProps> = ({ navigate, onActiveChange }) 
                       : 'bg-obsidian text-stone-muted border-border-subtle'
                   }`}
                 >
-                  {state.preferences.showKeyboardHints ? idx + 1 : String.fromCharCode(65 + idx)}
+                  {showKeycaps ? (
+                    <>
+                      <span className="hidden pointer-fine:inline">{idx + 1}</span>
+                      <span className="pointer-fine:hidden">{String.fromCharCode(65 + idx)}</span>
+                    </>
+                  ) : (
+                    String.fromCharCode(65 + idx)
+                  )}
                 </span>
                 <span className="text-sm sm:text-base leading-snug">{optText}</span>
               </button>
@@ -760,6 +880,11 @@ export const ExamView: React.FC<ExamViewProps> = ({ navigate, onActiveChange }) 
           >
             <Bookmark className="w-4 h-4" fill={isBookmarked ? 'currentColor' : 'none'} />
             <span className="hidden sm:inline">{isBookmarked ? 'Saved' : 'Save'}</span>
+            {showKeycaps && (
+              <kbd className="hidden sm:pointer-fine:inline-flex items-center px-1.5 py-0.5 rounded bg-obsidian/70 border border-border-subtle font-mono text-[10px] text-stone-muted">
+                B
+              </kbd>
+            )}
           </button>
 
           <button
@@ -774,6 +899,11 @@ export const ExamView: React.FC<ExamViewProps> = ({ navigate, onActiveChange }) 
                   : 'Submit Exam'
                 : 'Next Question'}
             </span>
+            {showKeycaps && (
+              <kbd className="hidden sm:pointer-fine:inline-flex items-center px-1.5 py-0.5 rounded bg-obsidian/20 border border-obsidian/25 font-mono text-[10px] text-obsidian">
+                Enter
+              </kbd>
+            )}
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>

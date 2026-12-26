@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
-const base = process.env.VITE_BASE_PATH ?? '/g1-trainer/'
+const base = process.env.VITE_BASE_PATH || '/g1-trainer/'
 
 export default defineConfig({
   base,
@@ -28,6 +28,7 @@ export default defineConfig({
         background_color: '#0E0F11',
         display: 'standalone',
         orientation: 'portrait-primary',
+        id: base,
         scope: base,
         start_url: base,
         categories: ['education', 'utilities'],

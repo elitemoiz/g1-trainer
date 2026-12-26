@@ -30,7 +30,12 @@ import {
   setSignCardStatusInState,
   toggleBookmarkInState,
 } from '../utils/storage'
-import type { ExamAnswerRecord } from '../types/trainer'
+import type { ExamAnswerRecord, QuestionProgress, SignCategory } from '../types/trainer'
+
+const UI_SOURCE_FILES = import.meta.glob<string>(
+  ['../App.tsx', '../components/layout/AppShell.tsx', '../views/*.tsx'],
+  { query: '?raw', import: 'default', eager: true },
+)
 
 function createSeededRng(seed: number): () => number {
   let s = seed >>> 0
@@ -42,16 +47,20 @@ function createSeededRng(seed: number): () => number {
 
 describe('Question Bank & Custom SVG Sign Library Integrity', () => {
   it('meets comprehensive bank size targets with zero duplicate IDs', () => {
-    expect(ALL_QUESTIONS.length).toBeGreaterThanOrEqual(170)
-    expect(SIGN_QUESTIONS.length).toBeGreaterThanOrEqual(60)
-    expect(RULES_QUESTIONS.length).toBeGreaterThanOrEqual(100)
-    expect(SIGNS.length).toBeGreaterThanOrEqual(58)
+    expect(ALL_QUESTIONS.length).toBeGreaterThanOrEqual(180)
+    expect(SIGN_QUESTIONS.length).toBeGreaterThanOrEqual(65)
+    expect(RULES_QUESTIONS.length).toBeGreaterThanOrEqual(115)
+    expect(SIGNS.length).toBeGreaterThanOrEqual(63)
+    expect(TESTABLE_NUMBERS.length).toBeGreaterThanOrEqual(28)
 
     const qIds = new Set(ALL_QUESTIONS.map((q) => q.id))
     expect(qIds.size).toBe(ALL_QUESTIONS.length)
 
     const signIds = new Set(SIGNS.map((s) => s.id))
     expect(signIds.size).toBe(SIGNS.length)
+
+    const numberIds = new Set(TESTABLE_NUMBERS.map((n) => n.id))
+    expect(numberIds.size).toBe(TESTABLE_NUMBERS.length)
 
     // Every category has meaningful coverage
     for (const cat of CATEGORY_META) {
@@ -76,8 +85,22 @@ describe('Question Bank & Custom SVG Sign Library Integrity', () => {
     }
   })
 
-  it('renders crisp non-fallback local SVG markup for every single Ontario sign', () => {
+  it('validates sign metadata across all 5 MTO categories and renders crisp non-fallback local SVG markup for every sign', () => {
+    const requiredCategories: SignCategory[] = ['unique', 'regulatory', 'warning', 'temporary', 'information']
+    for (const category of requiredCategories) {
+      expect(SIGNS.some((s) => s.category === category)).toBe(true)
+    }
+
+    expect(SIGN_BY_ID['school-bus-both-directions']).toBeDefined()
+
     for (const sign of SIGNS) {
+      expect(sign.name.trim().length).toBeGreaterThan(2)
+      expect(sign.shapeLabel.trim().length).toBeGreaterThan(2)
+      expect(sign.colorLabel.trim().length).toBeGreaterThan(2)
+      expect(sign.meaning.trim().length).toBeGreaterThan(10)
+      expect(sign.lawNote.trim().length).toBeGreaterThan(10)
+      expect(sign.memoryCue.trim().length).toBeGreaterThan(5)
+
       const html = renderToStaticMarkup(React.createElement(OntarioSignSvg, { signId: sign.id }))
       expect(html).toContain('<svg')
       expect(html).toContain('viewBox="0 0 200 200"')
@@ -120,54 +143,158 @@ describe('Live-Verified 2025–2027 Ontario Law Accuracy Guardrails', () => {
     expect(warnQ!.prompt).toContain('January 1, 2026')
     expect(warnQ!.prompt).toContain('10-year look-back')
     expect(warnQ!.options[warnQ!.correctIndex]).toContain('7 days (1st), 14 days (2nd), and 30 days (3rd)')
+    expect(warnQ!.explanation).toContain('January 1, 2026')
+
+    const lookbackQ = ALL_QUESTIONS.find((q) => q.id === 'dp-17')
+    expect(lookbackQ).toBeDefined()
+    expect(lookbackQ!.options[lookbackQ!.correctIndex]).toContain('10 years')
+    expect(lookbackQ!.explanation).toContain('January 1, 2026')
 
     const pCondQ = ALL_QUESTIONS.find((q) => q.id === 'dp-19')
     expect(pCondQ).toBeDefined()
     expect(pCondQ!.prompt).toContain('July 1, 2026')
     expect(pCondQ!.options[pCondQ!.correctIndex]).toContain('"P" condition')
 
+    const interlockQ = ALL_QUESTIONS.find((q) => q.id === 'dp-24')
+    expect(interlockQ).toBeDefined()
+    expect(interlockQ!.prompt).toContain('July 1, 2026')
+    expect(interlockQ!.options[interlockQ!.correctIndex]).toContain('9 months')
+
     const refWarn = TESTABLE_NUMBERS.find((n) => n.id === 'num-warn-2026')
     expect(refWarn?.value).toBe('7 / 14 / 30 days')
     expect(refWarn?.detail).toContain('January 1, 2026')
     expect(refWarn?.detail).toContain('10-year look-back')
+    expect(refWarn?.detail).not.toContain('July 1, 2026')
 
     const refJuly = TESTABLE_NUMBERS.find((n) => n.id === 'num-interlock-july2026')
     expect(refJuly?.detail).toContain('July 1, 2026')
     expect(refJuly?.detail).toContain('"P"')
+
+    // Zero outdated 3/7/30-day schedule as a correct answer & zero July 1, 2026 attribution on warn-range suspensions
+    for (const q of ALL_QUESTIONS) {
+      const correct = q.options[q.correctIndex]
+      expect(correct).not.toMatch(/3 days \(1st\), 7 days \(2nd\)/i)
+      if (q.prompt.toLowerCase().includes('warn range') || q.prompt.toLowerCase().includes('warn-range')) {
+        expect(q.prompt).not.toContain('July 1, 2026')
+        expect(q.explanation).not.toContain('July 1, 2026')
+      }
+    }
   })
 
   it('enforces Jan 1, 2027 Move Over expansion for stopped amber work vehicles and distinguishes from red/blue emergency stops', () => {
+    const moveOverBase = ALL_QUESTIONS.find((q) => q.id === 'row-08')
+    expect(moveOverBase).toBeDefined()
+    expect(moveOverBase!.explanation).toContain('do NOT pull over and stop')
+
     const moveOverQ = ALL_QUESTIONS.find((q) => q.id === 'row-09')
     expect(moveOverQ).toBeDefined()
     expect(moveOverQ!.prompt).toContain('January 1, 2027')
     expect(moveOverQ!.prompt).toContain('flashing amber lights')
+    expect(moveOverQ!.options[moveOverQ!.correctIndex]).toContain('slow down and move over')
+    expect(moveOverQ!.options[moveOverQ!.correctIndex]).toContain('NOT pull over and stop')
     expect(moveOverQ!.explanation).toContain('slow down and move over')
     expect(moveOverQ!.explanation).toContain('NOT pull over and stop')
 
     const refMoveOver = TESTABLE_NUMBERS.find((n) => n.id === 'num-move-over-2027')
     expect(refMoveOver?.detail).toContain('January 1, 2027')
+    expect(refMoveOver?.detail).toContain('flashing amber lights')
     expect(refMoveOver?.examTrap).toContain('do NOT pull over and stop')
   })
 
-  it('enforces 110 km/h permanent highways, 150 km/h stunt driving, and novice 0-point distracted driving sanctions', () => {
+  it('enforces 110 km/h permanent highways, 150 km/h stunt driving, novice vs full demerits/distracted sanctions, and key MTO distances', () => {
     const stuntQ = ALL_QUESTIONS.find((q) => q.id === 'sh-03')
+    expect(stuntQ?.prompt).toContain('110 km/h')
     expect(stuntQ?.options[stuntQ.correctIndex]).toContain('150 km/h')
     expect(stuntQ?.options[stuntQ.correctIndex]).toContain('40 km/h over')
 
-    const distractedQ = ALL_QUESTIONS.find((q) => q.id === 'dp-14')
-    expect(distractedQ?.options[distractedQ.correctIndex]).toContain('0 demerit points')
-    expect(distractedQ?.options[distractedQ.correctIndex]).toContain('30 days')
-    expect(distractedQ?.options[distractedQ.correctIndex]).toContain('90 days')
+    const ref110 = TESTABLE_NUMBERS.find((n) => n.id === 'num-110-highways')
+    expect(ref110?.value).toBe('110 km/h')
+    expect(ref110?.detail).toContain('110 km/h')
+
+    const distractedNoviceQ = ALL_QUESTIONS.find((q) => q.id === 'dp-14')
+    expect(distractedNoviceQ?.options[distractedNoviceQ.correctIndex]).toContain('0 demerit points')
+    expect(distractedNoviceQ?.options[distractedNoviceQ.correctIndex]).toContain('30 days')
+    expect(distractedNoviceQ?.options[distractedNoviceQ.correctIndex]).toContain('90 days')
+
+    const distractedFullQ = ALL_QUESTIONS.find((q) => q.id === 'dp-15')
+    expect(distractedFullQ?.options[distractedFullQ.correctIndex]).toContain('3 demerit points')
+
+    const noviceDemeritQ = ALL_QUESTIONS.find((q) => q.id === 'dp-10')
+    expect(noviceDemeritQ?.options[noviceDemeritQ.correctIndex]).toContain('9 or more points')
+    const noviceResetQ = ALL_QUESTIONS.find((q) => q.id === 'dp-11')
+    expect(noviceResetQ?.options[noviceResetQ.correctIndex]).toContain('4 points')
+
+    const fullDemeritQ = ALL_QUESTIONS.find((q) => q.id === 'dp-12')
+    expect(fullDemeritQ?.options[fullDemeritQ.correctIndex]).toContain('15 or more points')
+    expect(fullDemeritQ?.options[fullDemeritQ.correctIndex]).toContain('7 points')
+    const fullMilestonesQ = ALL_QUESTIONS.find((q) => q.id === 'dp-25')
+    expect(fullMilestonesQ?.options[fullMilestonesQ.correctIndex]).toContain('6–8 points')
+    expect(fullMilestonesQ?.options[fullMilestonesQ.correctIndex]).toContain('9–14 points')
+
+    const crossoverQ = ALL_QUESTIONS.find((q) => q.id === 'row-27')
+    expect(crossoverQ?.options[crossoverQ.correctIndex]).toBe('30 metres')
+    expect(TESTABLE_NUMBERS.find((n) => n.id === 'num-crossover-30m')?.value).toBe('30 m')
+
+    const hillParkQ = ALL_QUESTIONS.find((q) => q.id === 'sh-23')
+    expect(hillParkQ?.options[hillParkQ.correctIndex]).toContain('125 metres')
+    expect(TESTABLE_NUMBERS.find((n) => n.id === 'num-hill-park-125m')?.value).toBe('125 m')
+  })
+})
+
+describe('Dynamic UI Counts Guardrail', () => {
+  it('verifies no UI file hardcodes sign, question, or exam total counts', () => {
+    const entries = Object.entries(UI_SOURCE_FILES)
+    expect(entries.length).toBe(8)
+
+    const hardcodedTotalsPattern = /\b(58|62|63|115|172|179|180)\b|40-question/i
+    const hardcodedCountPhrasePattern = /\b(\d+\s+(?:road\s+)?(?:signs?|questions?|rules?|cards?|categories)|all\s+\d+)\b/i
+
+    for (const [filePath, source] of entries) {
+      expect(source, `${filePath} contains a hardcoded bank total literal`).not.toMatch(hardcodedTotalsPattern)
+      expect(source, `${filePath} contains a hardcoded count phrase`).not.toMatch(hardcodedCountPhrasePattern)
+    }
+
+    const combinedUi = entries.map(([, src]) => src).join('\n')
+    expect(combinedUi).toContain('SIGNS.length')
+    expect(combinedUi).toContain('ALL_QUESTIONS.length')
+    expect(combinedUi).toContain('EXAM_SECTION_COUNT')
   })
 })
 
 describe('Authentic DriveTest Exam Engine & Scoring', () => {
-  it('builds exact 20 Signs + 20 Rules exams with zero duplicate signId across 30 runs and shuffles options cleanly', () => {
+  it('builds exact 20 Signs + 20 Rules exams with zero duplicate signId across 50 runs (fresh & adversarial Challenge Bank states) and shuffles options cleanly', () => {
     let sawShuffledPositionChange = false
 
-    for (let run = 1; run <= 30; run++) {
+    // Adversarial progress: mark all signs mastered EXCEPT two pairs of questions that share the same signId
+    const adversarialProgress: Record<string, QuestionProgress> = {}
+    for (const q of SIGN_QUESTIONS) {
+      adversarialProgress[q.id] = {
+        attempts: 5,
+        correct: 5,
+        wrong: 0,
+        consecutiveCorrect: 5,
+        lastAnsweredAt: '2026-12-26T10:00:00Z',
+        inChallengeBank: false,
+        bookmarked: false,
+      }
+    }
+    // Force both questions for 'bicycle-route' and both questions for 'road-work-ahead' into Challenge Bank
+    for (const q of SIGN_QUESTIONS.filter((item) => item.signId === 'bicycle-route' || item.signId === 'road-work-ahead')) {
+      adversarialProgress[q.id] = {
+        attempts: 2,
+        correct: 0,
+        wrong: 2,
+        consecutiveCorrect: 0,
+        lastAnsweredAt: '2026-12-26T11:00:00Z',
+        inChallengeBank: true,
+        bookmarked: true,
+      }
+    }
+
+    for (let run = 1; run <= 50; run++) {
       const rng = createSeededRng(run * 7919)
-      const exam = buildDriveTestExam({}, rng)
+      const progress = run <= 40 ? {} : adversarialProgress
+      const exam = buildDriveTestExam(progress, rng)
 
       expect(exam.signs).toHaveLength(EXAM_SECTION_COUNT)
       expect(exam.rules).toHaveLength(EXAM_SECTION_COUNT)
@@ -180,6 +307,22 @@ describe('Authentic DriveTest Exam Engine & Scoring', () => {
       const signIds = exam.signs.map((item) => item.question.signId)
       expect(signIds.every(Boolean)).toBe(true)
       expect(new Set(signIds).size).toBe(EXAM_SECTION_COUNT)
+
+      // Balanced spread across all 5 rules categories (4 each = 20)
+      const rulesByCat = new Map<string, number>()
+      for (const item of exam.rules) {
+        rulesByCat.set(item.question.category, (rulesByCat.get(item.question.category) ?? 0) + 1)
+      }
+      expect(rulesByCat.size).toBe(5)
+      for (const count of rulesByCat.values()) {
+        expect(count).toBe(4)
+      }
+
+      // On adversarial runs, both weak signIds must appear exactly once (not twice!)
+      if (run > 40) {
+        expect(signIds.filter((id) => id === 'bicycle-route')).toHaveLength(1)
+        expect(signIds.filter((id) => id === 'road-work-ahead')).toHaveLength(1)
+      }
 
       // Shuffled options always preserve exact correct answer string
       for (const item of [...exam.signs, ...exam.rules]) {
@@ -293,7 +436,7 @@ describe('Challenge Bank, Persistence, JSON Backup & Sync Code', () => {
     expect(state.progressById['rs-02'].inChallengeBank).toBe(true)
   })
 
-  it('roundtrips JSON backup and Sync Code cleanly while rejecting malformed inputs', () => {
+  it('roundtrips JSON backup and Sync Code cleanly (including wrapped whitespace) while rejecting malformed or unsafe inputs', () => {
     let state = createInitialState()
     state = recordAnswerInState(state, 'dp-16', false)
     state = toggleBookmarkInState(state, 'row-09')
@@ -312,12 +455,23 @@ describe('Challenge Bank, Persistence, JSON Backup & Sync Code', () => {
     const fromSync = importSyncCode(syncCode)
     expect(fromSync).toEqual(state)
 
+    // Line-wrapped / whitespace-padded Sync Code copied from chat/email still imports cleanly
+    const wrappedSync = `  ${syncCode.slice(0, 24)}\n  ${syncCode.slice(24)}  `
+    expect(importSyncCode(wrappedSync)).toEqual(state)
+
+    // Prototype pollution keys are silently dropped on import
+    const unsafeJson = '{"version":1,"progressById":{"__proto__":{"attempts":9}},"cardStatusBySignId":{"constructor":"known"},"examHistory":[]}'
+    const cleaned = importBackupJson(unsafeJson)
+    expect(Object.prototype.hasOwnProperty.call(cleaned.progressById, '__proto__')).toBe(false)
+    expect(Object.prototype.hasOwnProperty.call(cleaned.cardStatusBySignId, 'constructor')).toBe(false)
+
     // Malformed / boundary error cases
     expect(() => importBackupJson('')).toThrow()
     expect(() => importBackupJson('{bad json')).toThrow()
     expect(() => importBackupJson(JSON.stringify({ version: 99 }))).toThrow()
     expect(() => importBackupJson(JSON.stringify({ version: 1 }))).toThrow()
     expect(() => importSyncCode('NOT_A_CODE')).toThrow()
+    expect(() => importSyncCode('G1ON1:   ')).toThrow()
     expect(() => importSyncCode('G1ON1:%%%corrupted%%%')).toThrow()
     expect(formatDuration(0)).toBe('0:00')
     expect(formatDuration(125)).toBe('2:05')

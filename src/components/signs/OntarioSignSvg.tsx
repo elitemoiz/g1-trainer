@@ -30,15 +30,13 @@ function DiamondFrame({
   return (
     <g>
       <rect
-        x="34"
-        y="34"
-        width="132"
-        height="132"
-        rx="12"
+        x="32"
+        y="32"
+        width="136"
+        height="136"
+        rx="13"
         transform="rotate(45 100 100)"
         fill={fill}
-        stroke={C.black}
-        strokeWidth="3.5"
       />
       <rect
         x="41"
@@ -49,7 +47,7 @@ function DiamondFrame({
         transform="rotate(45 100 100)"
         fill="none"
         stroke={C.black}
-        strokeWidth="4.5"
+        strokeWidth="5.5"
       />
       {children}
     </g>
@@ -66,14 +64,12 @@ function SquareRegFrame({
   return (
     <g>
       <rect
-        x="22"
-        y="22"
-        width="156"
-        height="156"
+        x="20"
+        y="20"
+        width="160"
+        height="160"
         rx="14"
         fill={C.white}
-        stroke={borderColor}
-        strokeWidth="5"
       />
       <rect
         x="29"
@@ -83,7 +79,7 @@ function SquareRegFrame({
         rx="9"
         fill="none"
         stroke={borderColor}
-        strokeWidth="3.5"
+        strokeWidth="5.5"
       />
       {children}
     </g>
@@ -100,14 +96,12 @@ function TallRegFrame({
   return (
     <g>
       <rect
-        x="34"
-        y="14"
-        width="132"
-        height="172"
-        rx="12"
+        x="32"
+        y="12"
+        width="136"
+        height="176"
+        rx="13"
         fill={C.white}
-        stroke={borderColor}
-        strokeWidth="5"
       />
       <rect
         x="41"
@@ -117,7 +111,7 @@ function TallRegFrame({
         rx="8"
         fill="none"
         stroke={borderColor}
-        strokeWidth="3.5"
+        strokeWidth="5.5"
       />
       {children}
     </g>
@@ -128,10 +122,12 @@ function ProhibitionOverlay({
   cx = 100,
   cy = 100,
   r = 52,
+  strokeWidth = 12,
 }: {
   cx?: number
   cy?: number
   r?: number
+  strokeWidth?: number
 }) {
   const offset = r * 0.707
   return (
@@ -142,7 +138,7 @@ function ProhibitionOverlay({
         r={r}
         fill="none"
         stroke={C.red}
-        strokeWidth="12"
+        strokeWidth={strokeWidth}
       />
       <line
         x1={cx - offset}
@@ -150,7 +146,7 @@ function ProhibitionOverlay({
         x2={cx + offset}
         y2={cy + offset}
         stroke={C.red}
-        strokeWidth="12"
+        strokeWidth={strokeWidth}
         strokeLinecap="butt"
       />
     </g>
@@ -220,30 +216,29 @@ function WalkingPerson({ x = 100, y = 100, scale = 1 }: { x?: number; y?: number
 function renderSignGraphic(signId: string, uid: string): React.ReactNode {
   switch (signId) {
     // =========================================================================
-    // UNIQUE & PRIORITY SHAPES (6)
+    // UNIQUE & PRIORITY SHAPES
     // =========================================================================
     case 'stop':
       return (
         <g>
           <polygon
-            points="66,18 134,18 182,66 182,134 134,182 66,182 18,134 18,66"
+            points="65,16 135,16 184,65 184,135 135,184 65,184 16,135 16,65"
             fill={C.red}
-            stroke={C.white}
-            strokeWidth="4"
           />
           <polygon
-            points="70,25 130,25 175,70 175,130 130,175 70,175 25,130 25,70"
+            points="69,25 131,25 175,69 175,131 131,175 69,175 25,131 25,69"
             fill="none"
             stroke={C.white}
-            strokeWidth="5"
+            strokeWidth="6"
+            strokeLinejoin="round"
           />
           <text
             x="100"
-            y="117"
+            y="115"
             textAnchor="middle"
             fontFamily="Space Grotesk Variable, system-ui, sans-serif"
             fontWeight="800"
-            fontSize="48"
+            fontSize="44"
             letterSpacing="2"
             fill={C.white}
           >
@@ -256,24 +251,25 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
       return (
         <g>
           <polygon
-            points="18,30 182,30 100,176"
+            points="16,28 184,28 100,178"
             fill={C.red}
             stroke={C.white}
-            strokeWidth="3.5"
+            strokeWidth="3"
             strokeLinejoin="round"
           />
           <polygon
-            points="52,50 148,50 100,136"
+            points="46,47 154,47 100,142"
             fill={C.white}
             strokeLinejoin="round"
           />
           <text
             x="100"
-            y="78"
+            y="74"
             textAnchor="middle"
             fontFamily="Space Grotesk Variable, system-ui, sans-serif"
             fontWeight="800"
-            fontSize="21"
+            fontSize="17.5"
+            letterSpacing="0.5"
             fill={C.red}
           >
             YIELD
@@ -285,17 +281,15 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
       return (
         <g>
           <polygon
-            points="100,16 178,76 156,178 44,178 22,76"
+            points="100,14 180,75 158,180 42,180 20,75"
             fill={C.school}
-            stroke={C.black}
-            strokeWidth="4"
             strokeLinejoin="round"
           />
           <polygon
-            points="100,25 170,79 150,170 50,170 30,79"
+            points="100,24 170,78 150,170 50,170 30,78"
             fill="none"
             stroke={C.black}
-            strokeWidth="4.5"
+            strokeWidth="5.5"
             strokeLinejoin="round"
           />
           {/* Two school children silhouettes */}
@@ -307,14 +301,20 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
     case 'railway-crossing':
       return (
         <g>
+          {/* Seamless outer red crossbuck bars */}
           <g transform="rotate(45 100 100)">
-            <rect x="82" y="14" width="36" height="172" rx="4" fill={C.white} stroke={C.red} strokeWidth="7" />
+            <rect x="80" y="12" width="40" height="176" rx="4" fill={C.red} />
           </g>
           <g transform="rotate(-45 100 100)">
-            <rect x="82" y="14" width="36" height="172" rx="4" fill={C.white} stroke={C.red} strokeWidth="7" />
+            <rect x="80" y="12" width="40" height="176" rx="4" fill={C.red} />
           </g>
-          {/* Clean white center join */}
-          <polygon points="100,79 121,100 100,121 79,100" fill={C.white} />
+          {/* Seamless inner white crossbuck bars */}
+          <g transform="rotate(45 100 100)">
+            <rect x="87" y="19" width="26" height="162" rx="2" fill={C.white} />
+          </g>
+          <g transform="rotate(-45 100 100)">
+            <rect x="87" y="19" width="26" height="162" rx="2" fill={C.white} />
+          </g>
         </g>
       )
 
@@ -324,8 +324,6 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
           <polygon
             points="92,26 108,26 178,150 170,166 30,166 22,150"
             fill={C.red}
-            stroke={C.black}
-            strokeWidth="2.5"
             strokeLinejoin="round"
           />
           <polygon
@@ -340,43 +338,41 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
       return (
         <g>
           <rect
-            x="14"
-            y="58"
-            width="172"
-            height="84"
-            rx="8"
+            x="12"
+            y="52"
+            width="176"
+            height="96"
+            rx="10"
             fill={C.yellow}
-            stroke={C.black}
-            strokeWidth="5"
           />
           <rect
             x="21"
-            y="65"
+            y="61"
             width="158"
-            height="70"
-            rx="4"
+            height="78"
+            rx="5"
             fill="none"
             stroke={C.black}
-            strokeWidth="3.5"
+            strokeWidth="5"
           />
           {/* Long double-trailer silhouette */}
-          <rect x="31" y="84" width="44" height="22" rx="2" fill={C.black} />
-          <rect x="81" y="84" width="44" height="22" rx="2" fill={C.black} />
-          <path d="M130 88 H155 L165 98 V106 H130 Z" fill={C.black} />
-          <line x1="74" y1="101" x2="82" y2="101" stroke={C.black} strokeWidth="4" />
-          <line x1="124" y1="101" x2="132" y2="101" stroke={C.black} strokeWidth="4" />
-          <circle cx="42" cy="110" r="5" fill={C.black} />
-          <circle cx="65" cy="110" r="5" fill={C.black} />
-          <circle cx="92" cy="110" r="5" fill={C.black} />
-          <circle cx="115" cy="110" r="5" fill={C.black} />
-          <circle cx="154" cy="110" r="5" fill={C.black} />
+          <rect x="31" y="77" width="44" height="22" rx="2" fill={C.black} />
+          <rect x="81" y="77" width="44" height="22" rx="2" fill={C.black} />
+          <path d="M130 81 H155 L165 91 V99 H130 Z" fill={C.black} />
+          <line x1="74" y1="94" x2="82" y2="94" stroke={C.black} strokeWidth="4" />
+          <line x1="124" y1="94" x2="132" y2="94" stroke={C.black} strokeWidth="4" />
+          <circle cx="42" cy="103" r="5" fill={C.black} />
+          <circle cx="65" cy="103" r="5" fill={C.black} />
+          <circle cx="92" cy="103" r="5" fill={C.black} />
+          <circle cx="115" cy="103" r="5" fill={C.black} />
+          <circle cx="154" cy="103" r="5" fill={C.black} />
           <text
             x="100"
             y="128"
             textAnchor="middle"
             fontFamily="Space Grotesk Variable, system-ui, sans-serif"
             fontWeight="800"
-            fontSize="13"
+            fontSize="13.5"
             letterSpacing="1.2"
             fill={C.black}
           >
@@ -386,7 +382,7 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
       )
 
     // =========================================================================
-    // REGULATORY SIGNS (22)
+    // REGULATORY SIGNS
     // =========================================================================
     case 'max-speed-80':
       return (
@@ -469,11 +465,11 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
     case 'one-way':
       return (
         <g>
-          <rect x="16" y="56" width="168" height="88" rx="10" fill={C.black} stroke={C.white} strokeWidth="4" />
-          <rect x="23" y="63" width="154" height="74" rx="6" fill="none" stroke={C.white} strokeWidth="3.5" />
-          <polygon points="40,88 122,88 122,74 162,100 122,126 122,112 40,112" fill={C.white} />
+          <rect x="14" y="54" width="172" height="92" rx="10" fill={C.black} stroke={C.white} strokeWidth="2.5" />
+          <rect x="22" y="62" width="156" height="76" rx="6" fill="none" stroke={C.white} strokeWidth="4" />
+          <polygon points="38,88 122,88 122,74 162,100 122,126 122,112 38,112" fill={C.white} />
           <text
-            x="92"
+            x="94"
             y="105"
             textAnchor="middle"
             fontFamily="Space Grotesk Variable, system-ui, sans-serif"
@@ -534,28 +530,28 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
     case 'no-right-on-red':
       return (
         <TallRegFrame>
-          {/* Traffic signal box top-left */}
-          <rect x="52" y="34" width="24" height="58" rx="4" fill={C.black} />
-          <circle cx="64" cy="47" r="7" fill={C.red} />
-          <circle cx="64" cy="63" r="6" fill="#4B5563" />
-          <circle cx="64" cy="79" r="6" fill="#4B5563" />
-          {/* Right turn prohibited symbol */}
+          {/* Compact vertical Ontario traffic signal centered at top */}
+          <rect x="89" y="27" width="22" height="42" rx="4" fill={C.black} />
+          <circle cx="100" cy="36" r="5" fill={C.red} />
+          <circle cx="100" cy="48" r="4.3" fill="#4B5563" />
+          <circle cx="100" cy="60" r="4.3" fill="#4B5563" />
+          {/* Right turn prohibited symbol centered below signal */}
           <path
-            d="M100 144 V108 Q100 96 112 96 H128"
+            d="M90 132 V109 Q90 101 98 101 H110"
             fill="none"
             stroke={C.black}
-            strokeWidth="9"
+            strokeWidth="8.5"
             strokeLinecap="round"
           />
-          <polygon points="140,96 122,84 122,108" fill={C.black} />
-          <ProhibitionOverlay cx={112} cy={112} r={40} />
+          <polygon points="122,101 107,91 107,111" fill={C.black} />
+          <ProhibitionOverlay cx={100} cy={114} r={34} strokeWidth={9} />
           <text
             x="100"
-            y="168"
+            y="170"
             textAnchor="middle"
             fontFamily="Space Grotesk Variable, system-ui, sans-serif"
             fontWeight="800"
-            fontSize="13"
+            fontSize="14"
             fill={C.black}
           >
             ON RED
@@ -615,11 +611,11 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
           </text>
           <text
             x="100"
-            y="108"
+            y="107"
             textAnchor="middle"
             fontFamily="Space Grotesk Variable, system-ui, sans-serif"
             fontWeight="800"
-            fontSize="21"
+            fontSize="18"
             fill={C.red}
           >
             STANDING
@@ -712,17 +708,17 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
     case 'two-way-left-turn':
       return (
         <TallRegFrame>
-          <rect x="46" y="28" width="108" height="144" rx="6" fill={C.black} />
-          {/* Top-down left arrow (for oncoming traffic) */}
+          <rect x="46" y="28" width="108" height="144" rx="5" fill={C.black} />
+          {/* Top-down arrow (opposing traffic turning to their left = viewer's right) */}
           <path
-            d="M118 44 V66 Q118 78 104 78 H84"
+            d="M82 44 V66 Q82 78 96 78 H116"
             fill="none"
             stroke={C.white}
             strokeWidth="9"
             strokeLinecap="round"
           />
-          <polygon points="68,78 90,65 90,91" fill={C.white} />
-          {/* Bottom-up left arrow (for our direction) */}
+          <polygon points="132,78 110,65 110,91" fill={C.white} />
+          {/* Bottom-up arrow (our direction turning left) */}
           <path
             d="M118 156 V134 Q118 122 104 122 H84"
             fill="none"
@@ -731,9 +727,9 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
             strokeLinecap="round"
           />
           <polygon points="68,122 90,109 90,135" fill={C.white} />
-          {/* Vertical dashed divider lines */}
-          <line x1="60" y1="36" x2="60" y2="164" stroke={C.yellow} strokeWidth="3.5" strokeDasharray="10 6" />
-          <line x1="140" y1="36" x2="140" y2="164" stroke={C.yellow} strokeWidth="3.5" strokeDasharray="10 6" />
+          {/* Vertical dashed yellow lane divider lines */}
+          <line x1="58" y1="36" x2="58" y2="164" stroke={C.yellow} strokeWidth="3.5" strokeDasharray="10 6" />
+          <line x1="142" y1="36" x2="142" y2="164" stroke={C.yellow} strokeWidth="3.5" strokeDasharray="10 6" />
         </TallRegFrame>
       )
 
@@ -752,8 +748,8 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
       return (
         <TallRegFrame>
           {/* Top black diamond band */}
-          <rect x="42" y="22" width="116" height="58" rx="4" fill={C.black} />
-          <polygon points="100,31 124,51 100,71 76,51" fill="none" stroke={C.white} strokeWidth="6" />
+          <rect x="46" y="26" width="108" height="54" rx="4" fill={C.black} />
+          <polygon points="100,34 123,53 100,72 77,53" fill="none" stroke={C.white} strokeWidth="5.5" />
           {/* Car silhouette with 2+ */}
           <rect x="66" y="106" width="68" height="24" rx="5" fill={C.black} />
           <path d="M74 106 L82 92 H118 L126 106 Z" fill={C.black} />
@@ -785,25 +781,25 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
     case 'community-safety-zone':
       return (
         <TallRegFrame>
-          <rect x="44" y="24" width="112" height="44" rx="3" fill={C.black} />
+          <rect x="46" y="26" width="108" height="44" rx="4" fill={C.black} />
           <text
             x="100"
-            y="43"
+            y="45"
             textAnchor="middle"
             fontFamily="Space Grotesk Variable, system-ui, sans-serif"
             fontWeight="800"
-            fontSize="13.5"
+            fontSize="13"
             fill={C.white}
           >
             COMMUNITY
           </text>
           <text
             x="100"
-            y="60"
+            y="61"
             textAnchor="middle"
             fontFamily="Space Grotesk Variable, system-ui, sans-serif"
             fontWeight="800"
-            fontSize="13.5"
+            fontSize="13"
             fill={C.white}
           >
             SAFETY ZONE
@@ -872,8 +868,76 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
         </SquareRegFrame>
       )
 
+    case 'school-bus-both-directions':
+      return (
+        <TallRegFrame>
+          {/* Red STOP regulatory header */}
+          <rect x="46" y="26" width="108" height="27" rx="4" fill={C.red} />
+          <text
+            x="100"
+            y="46"
+            textAnchor="middle"
+            fontFamily="Space Grotesk Variable, system-ui, sans-serif"
+            fontWeight="800"
+            fontSize="18"
+            letterSpacing="1.5"
+            fill={C.white}
+          >
+            STOP
+          </text>
+          {/* School bus silhouette with upper flashing red signals */}
+          <circle cx="84" cy="64" r="4.2" fill={C.red} />
+          <circle cx="116" cy="64" r="4.2" fill={C.red} />
+          <line x1="72" y1="60" x2="77" y2="63" stroke={C.red} strokeWidth="2.8" strokeLinecap="round" />
+          <line x1="128" y1="60" x2="123" y2="63" stroke={C.red} strokeWidth="2.8" strokeLinecap="round" />
+          <rect x="76" y="70" width="48" height="32" rx="5" fill={C.black} />
+          <rect x="82" y="76" width="36" height="12" rx="2" fill={C.white} />
+          <circle cx="85" cy="95" r="3" fill={C.yellow} />
+          <circle cx="115" cy="95" r="3" fill={C.yellow} />
+          <rect x="81" y="102" width="9" height="6" rx="1.5" fill={C.black} />
+          <rect x="110" y="102" width="9" height="6" rx="1.5" fill={C.black} />
+          {/* Regulatory wording */}
+          <text
+            x="100"
+            y="122"
+            textAnchor="middle"
+            fontFamily="Space Grotesk Variable, system-ui, sans-serif"
+            fontWeight="800"
+            fontSize="10.8"
+            fill={C.black}
+          >
+            FOR SCHOOL BUS
+          </text>
+          <text
+            x="100"
+            y="135"
+            textAnchor="middle"
+            fontFamily="Space Grotesk Variable, system-ui, sans-serif"
+            fontWeight="700"
+            fontSize="9.8"
+            fill={C.black}
+          >
+            WHEN FLASHING
+          </text>
+          {/* OTM Rb-37t BOTH DIRECTIONS tab */}
+          <rect x="46" y="145" width="108" height="28" rx="4" fill={C.black} />
+          <text
+            x="100"
+            y="163"
+            textAnchor="middle"
+            fontFamily="Space Grotesk Variable, system-ui, sans-serif"
+            fontWeight="800"
+            fontSize="10.2"
+            letterSpacing="0.4"
+            fill={C.white}
+          >
+            BOTH DIRECTIONS
+          </text>
+        </TallRegFrame>
+      )
+
     // =========================================================================
-    // WARNING SIGNS (22)
+    // WARNING SIGNS
     // =========================================================================
     case 'curve-ahead':
       return (
@@ -922,8 +986,8 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
     case 'advisory-speed-40':
       return (
         <g>
-          {/* Upper diamond shifted up */}
-          <g transform="translate(0,-24) scale(0.76) translate(31.5,31.5)">
+          {/* Upper warning diamond scaled cleanly above advisory speed tab */}
+          <g transform="translate(100,68) scale(0.68) translate(-100,-100)">
             <DiamondFrame fill={C.yellow}>
               <path
                 d="M88 142 V104 Q88 78 118 68"
@@ -935,26 +999,27 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
               <polygon points="136,64 106,54 114,83" fill={C.black} />
             </DiamondFrame>
           </g>
-          {/* Yellow advisory speed tab underneath */}
-          <rect x="64" y="138" width="72" height="50" rx="6" fill={C.yellow} stroke={C.black} strokeWidth="4" />
+          {/* Yellow advisory speed tab underneath with crisp separation */}
+          <rect x="64" y="136" width="72" height="52" rx="7" fill={C.yellow} />
+          <rect x="69" y="141" width="62" height="42" rx="4" fill="none" stroke={C.black} strokeWidth="3.5" />
           <text
             x="100"
-            y="167"
+            y="166"
             textAnchor="middle"
             fontFamily="Space Grotesk Variable, system-ui, sans-serif"
             fontWeight="800"
-            fontSize="26"
+            fontSize="24"
             fill={C.black}
           >
             40
           </text>
           <text
             x="100"
-            y="181"
+            y="179"
             textAnchor="middle"
             fontFamily="Space Grotesk Variable, system-ui, sans-serif"
             fontWeight="700"
-            fontSize="11"
+            fontSize="10.5"
             fill={C.black}
           >
             km/h
@@ -965,8 +1030,8 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
     case 'chevron-alignment':
       return (
         <g>
-          <rect x="34" y="18" width="132" height="164" rx="10" fill={C.yellow} stroke={C.black} strokeWidth="5" />
-          <rect x="42" y="26" width="116" height="148" rx="6" fill="none" stroke={C.black} strokeWidth="3.5" />
+          <rect x="32" y="16" width="136" height="168" rx="11" fill={C.yellow} />
+          <rect x="41" y="25" width="118" height="150" rx="6" fill="none" stroke={C.black} strokeWidth="5" />
           <polygon points="64,34 100,34 140,100 100,166 64,166 104,100" fill={C.black} />
         </g>
       )
@@ -1052,16 +1117,19 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
     case 'roundabout-ahead':
       return (
         <DiamondFrame fill={C.yellow}>
-          {/* Three counter-clockwise curved arrows forming a circle */}
-          <g fill="none" stroke={C.black} strokeWidth="9" strokeLinecap="round">
-            <path d="M100 66 A34 34 0 0 0 68 111" />
-            <path d="M77 125 A34 34 0 0 0 131 114" />
-            <path d="M132 95 A34 34 0 0 0 112 68" />
-          </g>
-          {/* Arrowheads oriented counter-clockwise */}
-          <polygon points="64,116 61,98 79,108" fill={C.black} />
-          <polygon points="136,111 118,121 128,103" fill={C.black} />
-          <polygon points="106,64 123,61 115,78" fill={C.black} />
+          {/* Three symmetric counter-clockwise curved arrows at 120° intervals */}
+          {[0, 120, 240].map((angle) => (
+            <g key={angle} transform={`rotate(${angle} 100 100)`}>
+              <path
+                d="M130.9 91.7 A32 32 0 0 0 102 68.1"
+                fill="none"
+                stroke={C.black}
+                strokeWidth="9"
+                strokeLinecap="round"
+              />
+              <polygon points="88,68 106,57 106,79" fill={C.black} />
+            </g>
+          ))}
         </DiamondFrame>
       )
 
@@ -1082,10 +1150,10 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
     case 'steep-hill':
       return (
         <DiamondFrame fill={C.yellow}>
-          {/* Sloped wedge */}
-          <polygon points="56,108 144,142 56,142" fill={C.black} />
-          {/* Truck tilted down slope */}
-          <g transform="translate(102,94) rotate(21)">
+          {/* Sloped wedge cleanly inside diamond safe zone */}
+          <polygon points="64,104 134,132 64,132" fill={C.black} />
+          {/* Truck tilted smoothly down 21.8° grade */}
+          <g transform="translate(101,95) rotate(21.8) scale(0.92)">
             <rect x="-28" y="-14" width="34" height="18" rx="2" fill={C.black} />
             <path d="M9 -10 H20 L25 -3 V4 H9 Z" fill={C.black} />
             <circle cx="-18" cy="7" r="4.5" fill={C.black} />
@@ -1099,7 +1167,7 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
       return (
         <DiamondFrame fill={C.yellow}>
           {/* Clean geometric leaping deer silhouette */}
-          <g fill={C.black}>
+          <g transform="translate(-3, 2)" fill={C.black}>
             <path d="M62 124 L76 102 L114 94 L124 72 L134 70 L132 79 L123 82 L120 100 L136 122 L128 126 L114 108 L92 110 L76 136 L68 133 L82 112 L68 128 Z" />
             {/* Antlers */}
             <path d="M124 72 L116 58 M120 65 L127 60 M127 71 L130 57" stroke={C.black} strokeWidth="3.5" strokeLinecap="round" />
@@ -1185,74 +1253,86 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
       )
     }
 
-    case 'checkerboard-turn':
+    case 'checkerboard-turn': {
+      const clipId = `checker-clip-${uid}`
       return (
         <g>
-          <rect x="24" y="24" width="152" height="152" rx="10" fill={C.yellow} stroke={C.black} strokeWidth="5" />
-          {/* 4x4 checkerboard pattern */}
-          {[0, 1, 2, 3].map((row) =>
-            [0, 1, 2, 3].map((col) =>
-              (row + col) % 2 === 0 ? (
-                <rect
-                  key={`${row}-${col}`}
-                  x={28 + col * 36}
-                  y={28 + row * 36}
-                  width="36"
-                  height="36"
-                  fill={C.black}
-                />
-              ) : null,
-            ),
-          )}
+          <defs>
+            <clipPath id={clipId}>
+              <rect x="27" y="27" width="146" height="146" rx="7" />
+            </clipPath>
+          </defs>
+          <rect x="22" y="22" width="156" height="156" rx="11" fill={C.yellow} />
+          {/* 4x4 checkerboard pattern clipped neatly inside rounded border */}
+          <g clipPath={`url(#${clipId})`}>
+            {[0, 1, 2, 3].map((row) =>
+              [0, 1, 2, 3].map((col) =>
+                (row + col) % 2 === 0 ? (
+                  <rect
+                    key={`${row}-${col}`}
+                    x={27 + col * 36.5}
+                    y={27 + row * 36.5}
+                    width="36.5"
+                    height="36.5"
+                    fill={C.black}
+                  />
+                ) : null,
+              ),
+            )}
+          </g>
+          <rect x="27" y="27" width="146" height="146" rx="7" fill="none" stroke={C.black} strokeWidth="5" />
           {/* Inner warning plaque with sharp arrow */}
           <rect x="52" y="52" width="96" height="96" rx="8" fill={C.yellow} stroke={C.black} strokeWidth="4.5" />
           <path d="M84 128 V86 H118" fill="none" stroke={C.black} strokeWidth="12" strokeLinecap="round" />
           <polygon points="134,86 112,72 112,100" fill={C.black} />
         </g>
       )
+    }
 
     case 'bump-ahead':
       return (
         <DiamondFrame fill={C.yellow}>
           <path
-            d="M54 120 H74 Q100 72 126 120 H146"
+            d="M60 120 H78 Q100 74 122 120 H140"
             fill={C.black}
             stroke={C.black}
-            strokeWidth="8"
+            strokeWidth="7"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <rect x="54" y="118" width="92" height="10" rx="2" fill={C.black} />
+          <rect x="60" y="118" width="80" height="10" rx="2" fill={C.black} />
         </DiamondFrame>
       )
 
     // =========================================================================
-    // TEMPORARY CONDITIONS / CONSTRUCTION (8)
+    // TEMPORARY CONDITIONS / CONSTRUCTION
     // =========================================================================
     case 'road-work-ahead':
       return (
         <DiamondFrame fill={C.orange}>
-          {/* Worker shovelling pile */}
-          <circle cx="105" cy="70" r="8" fill={C.black} />
-          <path
-            d="M100 81 L110 83 L112 106 L124 134 L115 136 L104 112 L94 136 L86 134 L96 105 L88 94 L97 82 Z"
-            fill={C.black}
-          />
-          {/* Shovel */}
-          <line x1="94" y1="90" x2="72" y2="128" stroke={C.black} strokeWidth="5.5" strokeLinecap="round" />
-          {/* Dirt pile */}
-          <path d="M56 136 Q72 112 90 136 Z" fill={C.black} />
+          <g transform="translate(6, -3)">
+            {/* Worker shovelling pile */}
+            <circle cx="105" cy="70" r="8" fill={C.black} />
+            <path
+              d="M100 81 L110 83 L112 106 L124 134 L115 136 L104 112 L94 136 L86 134 L96 105 L88 94 L97 82 Z"
+              fill={C.black}
+            />
+            {/* Shovel */}
+            <line x1="94" y1="90" x2="72" y2="128" stroke={C.black} strokeWidth="5.5" strokeLinecap="round" />
+            {/* Dirt pile */}
+            <path d="M58 135 Q73 112 90 135 Z" fill={C.black} />
+          </g>
         </DiamondFrame>
       )
 
     case 'construction-1km':
       return (
         <g>
-          <rect x="16" y="46" width="168" height="108" rx="10" fill={C.orange} stroke={C.black} strokeWidth="5" />
-          <rect x="23" y="53" width="154" height="94" rx="6" fill="none" stroke={C.black} strokeWidth="3.5" />
+          <rect x="14" y="44" width="172" height="112" rx="11" fill={C.orange} />
+          <rect x="23" y="53" width="154" height="94" rx="6" fill="none" stroke={C.black} strokeWidth="5" />
           <text
             x="100"
-            y="84"
+            y="88"
             textAnchor="middle"
             fontFamily="Space Grotesk Variable, system-ui, sans-serif"
             fontWeight="800"
@@ -1263,7 +1343,7 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
           </text>
           <text
             x="100"
-            y="126"
+            y="128"
             textAnchor="middle"
             fontFamily="Space Grotesk Variable, system-ui, sans-serif"
             fontWeight="800"
@@ -1278,16 +1358,18 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
     case 'flagger-ahead':
       return (
         <DiamondFrame fill={C.orange}>
-          {/* Person */}
-          <circle cx="94" cy="68" r="8" fill={C.black} />
-          <path d="M84 80 H104 L106 110 L110 140 H100 L94 114 L88 140 H78 L82 110 Z" fill={C.black} />
-          {/* Arm holding paddle */}
-          <line x1="102" y1="88" x2="126" y2="88" stroke={C.black} strokeWidth="7" strokeLinecap="round" />
-          <line x1="126" y1="70" x2="126" y2="138" stroke={C.black} strokeWidth="4.5" strokeLinecap="round" />
-          <polygon
-            points="120,56 132,56 140,64 140,76 132,84 120,84 112,76 112,64"
-            fill={C.black}
-          />
+          <g transform="translate(-6, 0)">
+            {/* Person */}
+            <circle cx="94" cy="68" r="8" fill={C.black} />
+            <path d="M84 80 H104 L106 110 L110 138 H100 L94 114 L88 138 H78 L82 110 Z" fill={C.black} />
+            {/* Arm holding paddle */}
+            <line x1="102" y1="88" x2="125" y2="88" stroke={C.black} strokeWidth="7" strokeLinecap="round" />
+            <line x1="125" y1="70" x2="125" y2="136" stroke={C.black} strokeWidth="4.5" strokeLinecap="round" />
+            <polygon
+              points="119,58 131,58 138,65 138,77 131,84 119,84 112,77 112,65"
+              fill={C.black}
+            />
+          </g>
         </DiamondFrame>
       )
 
@@ -1296,20 +1378,20 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
         <DiamondFrame fill={C.orange}>
           {/* Person looking into tripod */}
           <circle cx="80" cy="74" r="7.5" fill={C.black} />
-          <path d="M74 84 L86 84 L88 110 L92 138 H84 L80 114 L74 138 H66 L72 108 Z" fill={C.black} />
+          <path d="M74 84 L86 84 L88 110 L92 134 H84 L80 112 L74 134 H66 L72 108 Z" fill={C.black} />
           {/* Tripod */}
           <rect x="108" y="80" width="22" height="10" rx="2" fill={C.black} />
-          <line x1="119" y1="90" x2="104" y2="138" stroke={C.black} strokeWidth="4.5" strokeLinecap="round" />
-          <line x1="119" y1="90" x2="119" y2="138" stroke={C.black} strokeWidth="4.5" strokeLinecap="round" />
-          <line x1="119" y1="90" x2="134" y2="138" stroke={C.black} strokeWidth="4.5" strokeLinecap="round" />
+          <line x1="119" y1="90" x2="105" y2="134" stroke={C.black} strokeWidth="4.5" strokeLinecap="round" />
+          <line x1="119" y1="90" x2="119" y2="134" stroke={C.black} strokeWidth="4.5" strokeLinecap="round" />
+          <line x1="119" y1="90" x2="133" y2="134" stroke={C.black} strokeWidth="4.5" strokeLinecap="round" />
         </DiamondFrame>
       )
 
     case 'detour-ahead':
       return (
         <g>
-          <rect x="14" y="54" width="172" height="92" rx="10" fill={C.orange} stroke={C.black} strokeWidth="5" />
-          <rect x="21" y="61" width="158" height="78" rx="6" fill="none" stroke={C.black} strokeWidth="3.5" />
+          <rect x="12" y="52" width="176" height="96" rx="11" fill={C.orange} />
+          <rect x="21" y="61" width="158" height="78" rx="6" fill="none" stroke={C.black} strokeWidth="5" />
           <polygon points="34,82 126,82 126,68 168,100 126,132 126,118 34,118" fill={C.black} />
           <text
             x="88"
@@ -1338,11 +1420,17 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
     case 'grooved-pavement':
       return (
         <DiamondFrame fill={C.orange}>
-          {/* Grooved vertical lines */}
-          {[72, 86, 100, 114, 128].map((x) => (
+          {/* Grooved vertical lines following diamond safe taper */}
+          {[
+            { x: 74, endY: 132 },
+            { x: 87, endY: 140 },
+            { x: 100, endY: 144 },
+            { x: 113, endY: 140 },
+            { x: 126, endY: 132 },
+          ].map(({ x, endY }) => (
             <path
               key={x}
-              d={`M${x} 96 Q${x - 4} 112 ${x} 124 Q${x + 4} 134 ${x} 144`}
+              d={`M${x} 95 Q${x - 3.5} 109 ${x} 120 Q${x + 3.5} ${Math.round((120 + endY) / 2)} ${x} ${endY}`}
               fill="none"
               stroke={C.black}
               strokeWidth="4.5"
@@ -1360,14 +1448,14 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
     case 'construction-fines-doubled':
       return (
         <TallRegFrame>
-          <rect x="42" y="22" width="116" height="58" rx="4" fill={C.orange} />
+          <rect x="46" y="26" width="108" height="52" rx="4" fill={C.orange} />
           <text
             x="100"
-            y="47"
+            y="48"
             textAnchor="middle"
             fontFamily="Space Grotesk Variable, system-ui, sans-serif"
             fontWeight="800"
-            fontSize="13.5"
+            fontSize="12.5"
             fill={C.black}
           >
             CONSTRUCTION
@@ -1378,7 +1466,7 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
             textAnchor="middle"
             fontFamily="Space Grotesk Variable, system-ui, sans-serif"
             fontWeight="800"
-            fontSize="15"
+            fontSize="14.5"
             fill={C.black}
           >
             ZONE
@@ -1389,7 +1477,7 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
             textAnchor="middle"
             fontFamily="Space Grotesk Variable, system-ui, sans-serif"
             fontWeight="800"
-            fontSize="18"
+            fontSize="15.5"
             fill={C.black}
           >
             SPEED FINES
@@ -1400,7 +1488,7 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
             textAnchor="middle"
             fontFamily="Space Grotesk Variable, system-ui, sans-serif"
             fontWeight="800"
-            fontSize="21"
+            fontSize="19.5"
             fill={C.red}
           >
             DOUBLED
@@ -1411,7 +1499,7 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
             textAnchor="middle"
             fontFamily="Space Grotesk Variable, system-ui, sans-serif"
             fontWeight="700"
-            fontSize="10.5"
+            fontSize="10"
             fill={C.black}
           >
             WORKERS PRESENT
@@ -1420,66 +1508,87 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
       )
 
     // =========================================================================
-    // INFORMATION & DIRECTION (4)
+    // INFORMATION & DIRECTION
     // =========================================================================
     case 'freeway-exit':
       return (
         <g>
           {/* Exit number tab top right */}
-          <rect x="108" y="34" width="74" height="32" rx="6" fill={C.guideGreen} stroke={C.white} strokeWidth="3.5" />
+          <rect x="102" y="30" width="82" height="34" rx="7" fill={C.guideGreen} />
+          <rect x="107" y="35" width="72" height="24" rx="4" fill="none" stroke={C.white} strokeWidth="2.8" />
           <text
-            x="145"
-            y="55"
+            x="143"
+            y="52"
             textAnchor="middle"
             fontFamily="Space Grotesk Variable, system-ui, sans-serif"
             fontWeight="800"
-            fontSize="15"
+            fontSize="14.5"
             fill={C.white}
           >
             EXIT 204
           </text>
           {/* Main guide sign */}
-          <rect x="18" y="64" width="164" height="96" rx="10" fill={C.guideGreen} stroke={C.white} strokeWidth="4" />
-          <rect x="24" y="70" width="152" height="84" rx="6" fill="none" stroke={C.white} strokeWidth="2.5" />
+          <rect x="16" y="64" width="168" height="98" rx="11" fill={C.guideGreen} />
+          <rect x="23" y="71" width="154" height="84" rx="6" fill="none" stroke={C.white} strokeWidth="3.5" />
+          {/* Official Ontario King's Highway 401 crown shield */}
+          <g transform="translate(33, 86)">
+            <path
+              d="M6 10 L10 3 L19 7 L28 3 L32 10 Z"
+              fill={C.white}
+            />
+            <rect x="2" y="11" width="34" height="34" rx="5" fill={C.white} />
+            <text
+              x="19"
+              y="34"
+              textAnchor="middle"
+              fontFamily="Space Grotesk Variable, system-ui, sans-serif"
+              fontWeight="800"
+              fontSize="15.5"
+              letterSpacing="-0.5"
+              fill={C.black}
+            >
+              401
+            </text>
+          </g>
           <text
-            x="38"
-            y="104"
+            x="78"
+            y="106"
             fontFamily="Space Grotesk Variable, system-ui, sans-serif"
             fontWeight="800"
-            fontSize="18"
+            fontSize="14.5"
             fill={C.white}
           >
-            KINGSTON
+            HWY 401
           </text>
           <text
-            x="38"
+            x="78"
             y="128"
             fontFamily="Space Grotesk Variable, system-ui, sans-serif"
             fontWeight="700"
-            fontSize="14"
+            fontSize="13.5"
             fill={C.white}
-            fillOpacity="0.9"
+            fillOpacity="0.92"
           >
-            HIGHWAY 15
+            EAST
           </text>
-          {/* Diagonal exit arrow */}
-          <line x1="132" y1="140" x2="156" y2="112" stroke={C.white} strokeWidth="7" strokeLinecap="round" />
-          <polygon points="164,104 146,110 158,122" fill={C.white} />
+          {/* Diagonal upward-right exit arrow */}
+          <line x1="141" y1="143" x2="160" y2="122" stroke={C.white} strokeWidth="7" strokeLinecap="round" />
+          <polygon points="167,114 149,120 161,132" fill={C.white} />
         </g>
       )
 
     case 'hospital':
       return (
         <g>
-          <rect x="24" y="24" width="152" height="152" rx="14" fill={C.blue} stroke={C.white} strokeWidth="4.5" />
-          <rect x="32" y="32" width="136" height="136" rx="9" fill="none" stroke={C.white} strokeWidth="3.5" />
+          <rect x="22" y="22" width="156" height="156" rx="14" fill={C.blue} />
+          <rect x="31" y="31" width="138" height="138" rx="9" fill="none" stroke={C.white} strokeWidth="5" />
           <text
             x="100"
-            y="134"
+            y="135"
             textAnchor="middle"
             fontFamily="Space Grotesk Variable, system-ui, sans-serif"
             fontWeight="800"
-            fontSize="102"
+            fontSize="100"
             fill={C.white}
           >
             H
@@ -1490,8 +1599,8 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
     case 'wheelchair-accessible':
       return (
         <g>
-          <rect x="24" y="24" width="152" height="152" rx="14" fill={C.blue} stroke={C.white} strokeWidth="4.5" />
-          <rect x="32" y="32" width="136" height="136" rx="9" fill="none" stroke={C.white} strokeWidth="3.5" />
+          <rect x="22" y="22" width="156" height="156" rx="14" fill={C.blue} />
+          <rect x="31" y="31" width="138" height="138" rx="9" fill="none" stroke={C.white} strokeWidth="5" />
           <circle cx="96" cy="60" r="10" fill={C.white} />
           <path
             d="M94 74 V108 H124 L134 134 L144 130"
@@ -1515,15 +1624,16 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
     case 'emergency-detour-route':
       return (
         <g>
-          <rect x="34" y="14" width="132" height="172" rx="12" fill={C.white} stroke={C.blue} strokeWidth="5" />
-          <rect x="42" y="22" width="116" height="62" rx="6" fill={C.blue} />
+          <rect x="32" y="12" width="136" height="176" rx="13" fill={C.white} />
+          <rect x="40" y="20" width="120" height="160" rx="8" fill="none" stroke={C.blue} strokeWidth="5.5" />
+          <rect x="46" y="26" width="108" height="58" rx="4" fill={C.blue} />
           <text
             x="100"
-            y="64"
+            y="67"
             textAnchor="middle"
             fontFamily="Space Grotesk Variable, system-ui, sans-serif"
             fontWeight="800"
-            fontSize="36"
+            fontSize="35"
             letterSpacing="2"
             fill={C.white}
           >
@@ -1531,16 +1641,17 @@ function renderSignGraphic(signId: string, uid: string): React.ReactNode {
           </text>
           <text
             x="100"
-            y="106"
+            y="105"
             textAnchor="middle"
             fontFamily="Space Grotesk Variable, system-ui, sans-serif"
             fontWeight="800"
-            fontSize="12"
+            fontSize="10.2"
+            letterSpacing="0.2"
             fill={C.blue}
           >
             EMERGENCY DETOUR
           </text>
-          <polygon points="100,118 124,146 109,146 109,170 91,170 91,146 76,146" fill={C.blue} />
+          <polygon points="100,118 124,146 109,146 109,169 91,169 91,146 76,146" fill={C.blue} />
         </g>
       )
 
