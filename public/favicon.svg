@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="G1 Drive Ontario Icon">
+  <rect width="512" height="512" rx="112" fill="#0E0F11" />
+  <rect x="28" y="28" width="456" height="456" rx="92" fill="#16181C" stroke="#2A2E37" stroke-width="8" />
+  <!-- Ontario highway-inspired shield -->
+  <path
+    d="M116 112 H396 Q412 112 412 128 V248 C412 344 334 398 256 424 C178 398 100 344 100 248 V128 Q100 112 116 112 Z"
+    fill="#1E2127"
+    stroke="#F59E0B"
+    stroke-width="18"
+    stroke-linejoin="round"
+  />
+  <!-- Crown bar -->
+  <path
+    d="M112 168 H400"
+    stroke="#F59E0B"
+    stroke-width="10"
+    stroke-opacity="0.45"
+  />
+  <!-- Road chevron accents at bottom -->
+  <path
+    d="M206 356 L256 322 L306 356"
+    fill="none"
+    stroke="#F59E0B"
+    stroke-width="14"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    stroke-opacity="0.85"
+  />
+  <!-- Bold G1 wordmark -->
+  <text
+    x="256"
+    y="286"
+    text-anchor="middle"
+    font-family="system-ui, -apple-system, 'Segoe UI', sans-serif"
+    font-size="146"
+    font-weight="800"
+    letter-spacing="-6"
+    fill="#ECEAE4"
+  >G1</text>
+</svg>
