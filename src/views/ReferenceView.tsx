@@ -56,7 +56,7 @@ export const ReferenceView: React.FC = () => {
       </div>
 
       {/* Group Filter Pills */}
-      <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+      <div className="flex sm:flex-wrap gap-1.5 overflow-x-auto sm:overflow-visible no-scrollbar pb-1">
         <button
           type="button"
           onClick={() => setGroup('all')}
@@ -100,11 +100,11 @@ export const ReferenceView: React.FC = () => {
               className="rounded-2xl border border-border-subtle bg-surface p-4 sm:p-5 flex flex-col justify-between gap-3"
             >
               <div className="space-y-2">
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex flex-wrap items-start justify-between gap-2">
                   <h2 className="font-display font-bold text-sm sm:text-base text-ink leading-snug">
                     {item.label}
                   </h2>
-                  <span className="font-mono font-bold text-sm sm:text-base px-2.5 py-1 rounded-xl bg-amber-soft border border-amber-accent/40 text-amber-bright whitespace-nowrap shrink-0">
+                  <span className="font-mono font-bold text-xs sm:text-sm px-2.5 py-1 rounded-xl bg-amber-soft border border-amber-accent/40 text-amber-bright whitespace-nowrap shrink-0">
                     {item.value}
                   </span>
                 </div>
